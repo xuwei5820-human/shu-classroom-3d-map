@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<!-- connect-src 'none'：瀏覽器會擋下這一頁所有對外傳送 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';img-src data:;connect-src 'none';form-action 'none';base-uri 'none'">
+<link rel="icon" href="data:,"><title>世新校園定位測試</title><link rel="stylesheet" href="app.css"></head>
+<body>
+<header><h1>校園定位測試</h1><p>位置只在這支手機裡計算，不上傳、不儲存。</p></header>
+<div id="map"><svg id="svg" role="img" aria-label="世新校園平面圖，上方是北方"></svg>
+<div id="zoom"><button type="button" id="in" aria-label="放大">＋</button><button type="button" id="out" aria-label="縮小">－</button><button type="button" id="all">全圖</button></div><span id="north">北 ↑</span></div>
+<main>
+<button type="button" id="go">抓我的位置</button>
+<div id="msg" aria-live="polite"><p>站好不動，按上面的按鈕。</p></div>
+<div id="save" hidden><label for="place">這是哪裡（選填）</label><div class="row"><input id="place" maxlength="30" autocomplete="off" placeholder="例：圖書館門口"><button type="button" id="add">記下這次</button></div></div>
+<section id="log" hidden><h2>這次的紀錄</h2><ol id="rows"></ol><p id="sum"></p><button type="button" id="copy">複製結果</button><p class="soft">重新整理或關掉頁面，紀錄就會消失。</p></section>
+<footer>學生自製，非官方。地圖資料 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 貢獻者（ODbL）</footer>
+</main>
+<script type="module" src="app.js"></script></body></html>
