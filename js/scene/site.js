@@ -78,18 +78,18 @@ export function buildSite(B,{land,river,roads,alley,wall,sideGate,tunnel,plazas,
  settle(sc,made.filter(e=>![ground,trail,path].includes(e)&&!e.userData.site));
  return{ground,route,hill,trail,path,asphalt,bounds:[X0,X1,Z0,Z1]}}
 
-/* 三種樹型：樹幹加上散布在樹冠外圍的葉簇，合併後以 InstancedMesh 繪製。 */
+/* 三種樹型：樹幹加上散布在樹冠外圍的葉簇，合併後以 InstancedMesh 繪製。山上的樹用較少、較大的葉簇。 */
 export function plantTrees(sc,list,rnd,near=([x,,z])=>Math.hypot(x+75,z+16)<100){
  const mat=createLeaves(),o=new THREE.Object3D(),cc=new THREE.Color(),v=new THREE.Vector3(),e=new THREE.Euler(),tones=['#5d6e45','#6b7a4e','#788256'];
  const shape=([w,h,y0],cards)=>{const P=[],N=[],C=[],U=[];
-  const trunk=new THREE.CylinderGeometry(.06,.11,1.5,6,1,true).translate(0,.5,0).toNonIndexed(),p=trunk.attributes.position;
+  const trunk=new THREE.CylinderGeometry(.06,.11,1.5,cards>30?6:4,1,true).translate(0,.5,0).toNonIndexed(),p=trunk.attributes.position;
   for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(p.getX(i)*9,0,p.getZ(i)*9);C.push(.62,.5,.42);U.push(.96,.04)}
-  for(let i=0;i<cards;i++){const a=i*2.4,t=(i+.5)/cards,c=1-2*t,r=Math.sqrt(1-c*c),k=.45+.5*rnd(),x=w*r*Math.cos(a)*k,y=y0+h*c*k,z=w*r*Math.sin(a)*k,s=.42+.22*rnd(),sh=.62+.38*(c+1)/2;
+  for(let i=0;i<cards;i++){const a=i*2.4,t=(i+.5)/cards,c=1-2*t,r=Math.sqrt(1-c*c),k=.45+.5*rnd(),x=w*r*Math.cos(a)*k,y=y0+h*c*k,z=w*r*Math.sin(a)*k,s=(.42+.22*rnd())*(cards>30?1:1.2),sh=.62+.38*(c+1)/2;
    e.set((rnd()-.5)*2.2,rnd()*6.28,(rnd()-.5)*2.2);
    for(const[q,m]of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){v.set(q*s,m*s,0).applyEuler(e);P.push(x+v.x,y+v.y,z+v.z);const l=Math.hypot(x+v.x*.5,y-y0+v.y*.5+.25,z+v.z*.5)||1;N.push((x+v.x*.5)/l,(y-y0+v.y*.5+.25)/l,(z+v.z*.5)/l);C.push(sh,sh,sh);U.push((q+1)/2*.92,.08+(m+1)/2*.92)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));return g};
  const made=[],kinds=[[.8,.55,1.45],[.6,.75,1.6],[.95,.5,1.4]];
- for(const hi of[0,1])kinds.forEach((q,k)=>{const L=list.filter((t,i)=>i%3===k&&near(t)===!!hi),m=L.length&&new THREE.InstancedMesh(shape(q,hi?70:22),mat,L.length);if(!m)return;
+ for(const hi of[0,1])kinds.forEach((q,k)=>{const L=list.filter((t,i)=>i%3===k&&near(t)===!!hi),m=L.length&&new THREE.InstancedMesh(shape(q,hi?70:15),mat,L.length);if(!m)return;
   L.forEach(([x,y,z,s],i)=>{const w=s*(.85+rnd()*.35);o.position.set(x,y,z);o.scale.set(w*1.15,w*(1+rnd()*.3),w*1.15);o.rotation.y=rnd()*6.28;o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,cc.set(tones[Math.floor(rnd()*3)]).multiplyScalar(.85+rnd()*.3))});
   m.castShadow=m.receiveShadow=true;sc.add(m);made.push(m)});return made}
 

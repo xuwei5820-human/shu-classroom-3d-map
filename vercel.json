@@ -1,0 +1,4 @@
+{
+  "trailingSlash": true,
+  "redirects": [{ "source": "/", "destination": "/island-test/", "permanent": false }]
+}
