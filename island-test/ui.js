@@ -14,17 +14,21 @@ const isle=$('island'),inner=$('inner'),form=$('f'),q=$('q'),list=$('list'),pill
 let hits=[],cur=0,goal=null,job=null,timer=0,shown=null;
 
 /* ── 懸浮島：center 置中、typing 打字、card 卡片、pill 膠囊 ── */
+/* 搜尋框在正中央時，讓校園往下移一點，不被框蓋住 */
+const below=()=>({top:innerHeight*(innerWidth<900?.14:.26),bottom:0});
 function settle(){const r=isle.getBoundingClientRect(),m=isle.dataset.mode;app.cover=r;
- app.pad=m==='center'?{top:0,bottom:0}:{top:Math.min(r.bottom,innerHeight*.5),bottom:36};app.view?.size()}
+ app.pad=m==='center'?below():{top:Math.min(r.bottom,innerHeight*.5),bottom:36};app.view?.size()}
 function mode(m,show){
  const from=isle.offsetHeight;for(const e of[form,pill,card])e.hidden=e!==show;
- document.body.dataset.mode=isle.dataset.mode=m;fit(from)}
+ document.body.dataset.mode=isle.dataset.mode=m;fit(from);
+ /* 搜尋框開著（包含打字時）就讓校園環繞，選到教室或碰到地圖就停 */
+ app.tour=m==='center'||m==='typing';app.view?.tour()}
 /* 內容換了之後，讓高度平滑變化 */
 function fit(from=isle.offsetHeight){
  isle.style.height='auto';const to=inner.offsetHeight;isle.style.height=from+'px';isle.offsetHeight;isle.style.height=to+'px';
  app.glass?.morph(true);clearTimeout(timer);timer=setTimeout(()=>{app.glass?.morph(false);settle()},460);
  /* 鏡頭先照變形後的位置算，不等動畫結束 */
- const m=isle.dataset.mode,top=parseFloat(getComputedStyle(isle).getPropertyValue('--y'))||12;app.pad=m==='center'?{top:0,bottom:0}:{top:Math.min(innerHeight*.5,(m==='card'?innerHeight*.09:top)+to),bottom:36};app.view?.size()}
+ const m=isle.dataset.mode,top=parseFloat(getComputedStyle(isle).getPropertyValue('--y'))||12;app.pad=m==='center'?below():{top:Math.min(innerHeight*.5,(m==='card'?innerHeight*.09:top)+to),bottom:36};app.view?.size()}
 new ResizeObserver(()=>{if(isle.style.height!==inner.offsetHeight+'px')fit()}).observe(inner);
 const setHash=h=>{try{history.replaceState(null,'',h?'#'+h:location.pathname+location.search)}catch{}};
 const scene=()=>{app.view?.clear();app.view?.paint();app.view?.focus()};
