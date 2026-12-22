@@ -11,6 +11,8 @@ const PAL={
  steel:['#85898a',0],frame:['#cfcfcb',0],brown:['#5c4739',0],beige:['#bfa27a',1],umber:['#554c48',0],brick:['#95685a',1],red:['#8f3f37',0],roofred:['#94584a',0],deck:['#96928a',.3],
  brownM:['#86695b',1],dark:['#3d3f40',0],shade:['#8c8a84',0],porch:['#8b857b',.15],navy:['#2f3b52',0],green:['#4f7065',0],sky:['#4f8797',0],sea:['#33657f',0],ac:['#bfc1c0',0],
  char:['#4a4c4f',.3],slate:['#6a6d70',0],ash:['#b9b8b3',.3],taupe:['#96877a',.3],pinkt:['#a97f78',1],blush:['#c0a9a3',1],wheat:['#c2b08d',.3],tin:['#64806f',0],steelb:['#5f7886',0],conc:['#96918a',.3],hedge:['#4a5a35',0],
+ granite:['#7b7870',.3],brickO:['#aa765c',1],bronze:['#675b43',0],ochre:['#b08a35',0],slab:['#8d8a83',.35],
+ greyT:['#94979b',1],greyL:['#cfd0cf',1],brickL:['#c28c6c',1],pinkL:['#b48d80',1],mosaicG:['#7f7e7b',1],redbrown:['#6e3f37',1],rose:['#a9707a',0],rosed:['#94506a',0],rosered:['#97434a',0],orange:['#a95a3c',0],blueS:['#4d6c8a',0],skyL:['#86a0ab',0],violet:['#4a4462',0],road:['#5b5b5a',.5],
  g_teal:['#54807d'],g_deep:['#3a5f5d'],g_dark:['#394246'],g_grey:['#647977'],g_brown:['#5b5853']};
 
 const P2=a=>[a[0],a[2]];
@@ -42,8 +44,9 @@ class Face extends Wall{
  plan(u0,u1,w0,w1){return[[u0,w1],[u1,w1],[u1,w0],[u0,w0]].map(([u,w])=>P2(this.at(u,0,w)))}}
 
 export class Kit{
- constructor(b,root){Object.assign(this,{b,root,p:new Batch(),signs:[],vols:[],h:b.h,top:b.n*b.h})}
- y(f){return(f-1)*this.h}
+ constructor(b,root){Object.assign(this,{b,root,p:new Batch(),signs:[],vols:[],h:b.h,y0:b.y0||0,top:(b.y0||0)+b.n*b.h})}
+ /* y0：1 樓比馬路高多少 */
+ y(f){return this.y0+(f-1)*this.h}
  faces(poly){return poly.map((q,i)=>new Face(this.p,q,poly[(i+1)%poly.length]))}
  /* 這塊輪廓包含 f0 到 f1 樓，選樓層時用 */
  vol(poly,f0,f1){this.vols.push({poly,f0,f1});return this.faces(poly)}
@@ -70,15 +73,15 @@ export class Kit{
 
 export function buildMassing({B},{halls:M,HOT,HOTX,HOTS,GHOST},{sc},pick){
  const root=new THREE.Group(),mark=new THREE.Group(),Y=.25,all=new Map();root.position.y=Y;root.add(mark);sc.add(root);
- for(const b of B){b.top=b.n*b.h;if(b.detail)continue;const k=new Kit(b,root);HALLS[b.id](k);
+ for(const b of B){b.top=b.y0+b.n*b.h;if(b.detail)continue;const k=new Kit(b,root);HALLS[b.id](k);
   k.wall=k.mesh(false,M.wall);k.glass=k.mesh(true,M.glass);k.p=null;pick.push(k.wall,k.glass);all.set(b,k)}
  const slab=(poly,y0,y1,mat,o)=>{const g=new THREE.ExtrudeGeometry(new THREE.Shape(poly.map(q=>new THREE.Vector2(q[0],-q[1]))),{depth:y1-y0,bevelEnabled:false});g.rotateX(-Math.PI/2);const e=new THREE.Mesh(g,mat);e.position.y=y0;Object.assign(e,o);mark.add(e)};
  /* 選樓層：切開上方、亮起該層、上方留半透明輪廓。做法和舍我樓一致 */
  const select=(sel,boxed)=>{for(const e of mark.children)e.geometry.dispose();mark.clear();
   for(const k of all.values()){k.wall.material=M.wall;k.glass.material=M.glass;for(const s of[k.wall,k.glass,...k.signs])s.visible=true}
-  const k=sel&&all.get(sel.b),f=sel&&sel.f;if(!k||!f)return;const h=k.h;
+  const k=sel&&all.get(sel.b),f=sel&&sel.f;if(!k||!f)return;const h=k.h,y0=k.y0;
   if(f<0){for(const s of[k.wall,k.glass,...k.signs])s.visible=false;for(const{poly,f0,f1}of k.vols)slab(poly,(f0-1)*h,f1*h,GHOST);slab(k.b.poly,f*h,(f+1)*h-.2,HOTX,{renderOrder:5});return}
-  M.clip.constant=f*h+Y;k.wall.material=M.wallCut;k.glass.material=M.glassCut;for(const s of k.signs)s.visible=s.userData.y1<=f*h;
-  for(const{poly,f0,f1}of k.vols){if(f>=f0&&f<=f1)slab(inset(poly,.5),(f-1)*h+.06,f*h-.25,boxed?HOTS:HOT);if(f1>f)slab(poly,Math.max(f,f0-1)*h+.05,f1*h,GHOST)}};
+  M.clip.constant=y0+f*h+Y;k.wall.material=M.wallCut;k.glass.material=M.glassCut;for(const s of k.signs)s.visible=s.userData.y1<=y0+f*h;
+  for(const{poly,f0,f1}of k.vols){if(f>=f0&&f<=f1)slab(inset(poly,.5),y0+(f-1)*h+.06,y0+f*h-.25,boxed?HOTS:HOT);if(f1>f)slab(poly,y0+Math.max(f,f0-1)*h+.05,y0+f1*h,GHOST)}};
  const night=on=>{for(const m of[M.glass,M.glassCut])m.emissiveIntensity=on?.75:0};
  return{select,night}}
