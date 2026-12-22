@@ -43,6 +43,7 @@ form{position:relative;margin:0}
 .chip[aria-current=true]{border-color:var(--hot);box-shadow:inset 0 0 0 1px var(--hot)}
 .rooms{display:flex;flex-wrap:wrap;gap:8px}
 .back{border:0;background:none;color:var(--link);font-weight:700;min-height:44px;padding:0;text-decoration:underline;text-underline-offset:3px}
+.street{color:var(--link);font-weight:700;display:inline-block;padding:8px 0}
 .src{font-size:13px;color:var(--soft)}.src a{color:var(--link)}
 #nogl{position:fixed;inset:120px 16px auto;text-align:center}
 @media(min-width:900px){

@@ -9,6 +9,8 @@ GitHub：https://github.com/xuwei5820-human/shu-classroom-3d-map（公開）
 
 - 正在做舍我樓（R＋S）的寫實化。計畫在 `docs/3D-realism-plan.md`，2026-12-22 已核准，第 8 節 4 題都採建議。
 - 步驟 1～5 已完成（舍我樓外觀、山洞口、廣電大樓工地、周邊）。剩步驟 6：使用者用自己的手機實測。
+- 其他 11 棟的外觀也已重做，在 `js/buildings/halls.js`；共用構件和色號在 `js/scene/massing.js`。
+- 校園外的房屋在 `js/buildings/town.js` 和 `data/town.json`。只有 `near` 的照街景做，其他是推估。
 - 舍我樓在 `js/buildings/shewo.js`，山洞口在 `gate.js`，廣電大樓工地在 `studio.js`，量體尺寸在 `data/buildings/shewo.json` 的 `model`。
 - 程式在 `js/`，資料在 `data/`。要用本機伺服器開，不能直接雙擊 `index.html`。
 - 改搜尋或資料後要跑 `node tests/search.mjs`。
@@ -17,7 +19,6 @@ GitHub：https://github.com/xuwei5820-human/shu-classroom-3d-map（公開）
 ## 不可更動
 
 - 搜尋行為不變。搬移 `find()` 等程式時，前後的查詢結果要一致。
-- 不要一次修改全部建築。先完成舍我樓。
 - 保留 OpenStreetMap 授權標示和「學生自製，非官方」。
 
 ## 視覺規範

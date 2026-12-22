@@ -166,5 +166,5 @@ export function buildShewo(data,{sc,r},{HOT,HOTX,HOTS,GHOST},pick){
   if(wing==='S'&&f===1&&/^S10[123]$/.test(sel.code||'')){const o=d.origin,p=data.byId.S.low,xs=p.map(q=>q[0]-o.x),zs=p.map(q=>q[1]-o.z);mark.clear();add(Math.min(...xs)-.1,Math.min(...zs)+2,Math.max(...xs)+.1,Math.max(...zs)+.1,.1,3.9,HOT)}
   for(const v of volumes)if(v.floors>f)add(...v.rect,f*H+.05,v.floors*H,GHOST)};
  const night=on=>{M.glass.emissiveIntensity=on?.7:0;M.teal.emissiveIntensity=on?.5:0};
- return{select,night,root,presets:d.cameraPresets,origin:d.origin,H}}
+ return{select,night,root,fine:[fr,lf],presets:d.cameraPresets,origin:d.origin,H}}
 

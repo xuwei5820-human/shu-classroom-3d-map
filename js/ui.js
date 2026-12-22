@@ -8,11 +8,17 @@ export function createUI({B,BOX,byId,idx},find,app){
 const sheet=$('sheet');
 /* ── 面板 ── */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const SRC='<p class="src">教室資料：<a href="https://www.shu.edu.tw/SHU-Building.aspx" target="_blank" rel="noopener">世新大學官網樓層表</a>（2026 年 12 月 22 日查詢）。平面輪廓與位置：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>。部分走法參考 Dcard 學生整理。樓高、地形和外牆細節是示意。傳播大廈官網放的是通識大樓的照片，所以外觀待補。</p>';
+const SRC='<p class="src">教室資料：<a href="https://www.shu.edu.tw/SHU-Building.aspx" target="_blank" rel="noopener">世新大學官網樓層表</a>（2026 年 12 月 22 日查詢）。平面輪廓與位置：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>。部分走法參考 Dcard 學生整理。樓高、地形和外牆細節是示意，照片沒拍到的面是推估。</p>';
 const lift=(b,f)=>`<h3>選樓層</h3><div class="row lift">${Object.keys(b.f).map(Number).filter(x=>x).sort((x,y)=>y-x).map(x=>`<button type="button" data-f="${x}" aria-pressed="${x===f}">${fl(x)}</button>`).join('')}</div>`;
 const chips=(rs,c)=>`<div class="rooms">${rs.map(r=>`<button type="button" class="chip" data-r="${idx.indexOf(r)}" aria-current="${!!c&&r.code===c}">${r.code?`<b>${esc(r.code)}</b>`:''}<small>${esc(r.use)}</small></button>`).join('')}</div>`;
 /* 有細節模型的大樓可以切換視角，讓人拿手機對照眼前的大樓 */
-const views=b=>b.detail?`<div class="walk"><h3>對照眼前的大樓</h3><div class="rooms"><button type="button" class="chip" data-v="walk"><b>從八方廣場走進來</b></button><button type="button" class="chip" data-v="exterior"><b>站在八方廣場看</b></button><button type="button" class="chip" data-v="courtyard"><b>站在學校廣場看</b></button><button type="button" class="chip" data-v="overview"><b>從空中看</b></button></div></div>`:'';
+const views=b=>b.detail?`<div class="walk"><h3>對照眼前的大樓</h3><div class="rooms"><button type="button" class="chip" data-v="walk"><b>從言論廣場走進來</b></button><button type="button" class="chip" data-v="exterior"><b>站在言論廣場看</b></button><button type="button" class="chip" data-v="courtyard"><b>站在學校廣場看</b></button><button type="button" class="chip" data-v="overview"><b>從空中看</b></button></div></div>`:['M','OM','V'].includes(b.id)?`<div class="walk"><h3>從校內走到管院</h3><div class="rooms"><button type="button" class="chip" data-a="0"><b>看小門到管院的路</b></button></div></div>`:'';
+/* 小門到管院的步驟。街景連結開在 Google 地圖，畫面不放進本站 */
+const ALLEY=[['小門','智能攝製基地旁的灰色鐵門，進出要刷學生證。','24.988934,121.548407',320],
+ ['試院路直走','出門往右前方走，左邊是樹籬，右邊是舊水泥牆和紅屋頂平房。','24.988934,121.548407',155],
+ ['右轉試院路 1 巷','走到黑灰色大樓前右轉，牆腳有三條白線。','24.987900,121.548764',255],
+ ['左轉木柵路一段 117 巷','過了粉紅磚公寓左轉，前方就看得到管院的綠色玻璃塔。','24.987610,121.548225',150],
+ ['管院側門','右手邊有階梯和坡道，側門在圓弧玻璃塔的左邊。','24.987400,121.548350',255]];
 const allBtn='<button type="button" class="back" data-home>看整個校園</button>';
 function draw(html){sheet.innerHTML=html;sheet.classList.toggle('home',!app.sel);{const a=sheet.querySelector('.lift [aria-pressed=true]');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.clientWidth/2}sheet.scrollTop=0;$('list').innerHTML='';if(app.view){app.view.size();app.view.paint();app.view.focus()}}
 function setHash(h){try{history.replaceState(null,'',h?'#'+h:location.pathname+location.search)}catch{}}
@@ -23,11 +29,17 @@ function showR(r){app.sel=r;const b=r.b,same=b.f[r.f]||[];setHash(r.code||b.id);
  ${lift(b,r.f)}${same.length?`<h3>同一層</h3>${chips(same,r.code)}`:''}${views(b)}${allBtn}`)}
 function showB(b){app.sel={b};setHash(b.id);draw(`<h2 class="name">${b.nocode?'':b.id+'　'}${b.name}</h2><p>${b.how}</p>${b.tip?`<p class="tip">${b.tip}</p>`:''}${views(b)}${lift(b)}${b.f[0]?`<h3>官網未標樓層</h3>${chips(b.f[0])}`:''}${allBtn}`)}
 function showF(b,f){app.sel={b,f,code:''};draw(`<div class="top"><h2 class="name">${b.nocode?'':b.id+'　'}${b.name}</h2><div class="fl">${fl(f)}</div></div>${lift(b,f)}<h3>這一層</h3>${b.f[f].length?chips(b.f[f]):'<p>官網沒有列出這層的教室。</p>'}${allBtn}`)}
+/* i=0 是空中看全程，1～5 是站在路上看 */
+function showAlley(i){app.sel=null;setHash('');const s=ALLEY[i-1];
+ draw(`<h2 class="name">${s?i+'　'+s[0]:'從小門走到管院'}</h2><p>${s?s[1]:'約 250 公尺，走路約 4 分鐘。小門要刷學生證。紅線是走法，點下面的步驟，看站在路上的樣子。'}</p>
+ ${s?`<p><a class="street" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${s[2]}&heading=${s[3]}&pitch=5&fov=90" target="_blank" rel="noopener">看這裡的實景照片（Google 街景）</a></p>`:''}
+ <div class="row steps"><button type="button" class="chip" data-a="0" aria-current="${!i}"><b>看全程</b></button>${ALLEY.map((q,j)=>`<button type="button" class="chip" data-a="${j+1}" aria-current="${j+1===i}"><b>${j+1} ${q[0]}</b></button>`).join('')}</div>
+ <button type="button" class="back" data-b="M">管理學院大樓</button>　${allBtn}`);{const c=sheet.querySelector('.steps [aria-current=true]');if(c)c.parentNode.scrollLeft=c.offsetLeft-40}app.view?.preset(i?'a'+i:'alley')}
 function showMsg(t,m){app.sel=null;draw(`<h2 class="name">${esc(t)}</h2><p class="tip">${esc(m)}</p>${allBtn}`)}
-function showHome(){app.sel=null;setHash('');draw(`<h2 class="name">找哪一間教室？</h2><p>輸入課表上的代碼，會直接帶你到那一棟、那一層。</p><h3>試試看</h3><div class="row">${['R602','CB101','M303','J401','A301'].map(c=>`<button type="button" class="chip" data-r="${idx.findIndex(r=>r.code===c)}"><b>${c}</b></button>`).join('')}</div><div class="walk"><h3>從山洞口走進來</h3><div class="row">${[['gate','山洞口'],['tunnel','山洞裡'],['exit','出山洞'],['studio','廣電大樓工地'],['exterior','八方廣場'],['walk','舍我樓']].map(([k,t],i)=>`<button type="button" class="chip" data-v="${k}"><b>${i+1} ${t}</b></button>`).join('')}<button type="button" class="chip" data-home><b>回到空中</b></button></div></div>
+function showHome(){app.sel=null;setHash('');draw(`<h2 class="name">找哪一間教室？</h2><p>輸入課表上的代碼，會直接帶你到那一棟、那一層。</p><h3>試試看</h3><div class="row">${['R602','CB101','M303','J401','A301'].map(c=>`<button type="button" class="chip" data-r="${idx.findIndex(r=>r.code===c)}"><b>${c}</b></button>`).join('')}</div><div class="walk"><h3>從山洞口走進來</h3><div class="row">${[['gate','山洞口'],['tunnel','山洞裡'],['exit','出山洞'],['studio','廣電大樓工地'],['exterior','言論廣場'],['walk','舍我樓']].map(([k,t],i)=>`<button type="button" class="chip" data-v="${k}"><b>${i+1} ${t}</b></button>`).join('')}<button type="button" class="chip" data-home><b>回到空中</b></button></div><h3>從校內走到管院</h3><div class="row"><button type="button" class="chip" data-a="0"><b>從小門走，約 4 分鐘</b></button></div></div>
  <h3>依代碼看大樓</h3><div class="rooms">${B.map(b=>`<button type="button" class="chip" data-b="${b.id}"><b>${b.nocode?'':b.id+' '}${b.name}</b></button>`).join('')}</div>${SRC}`)}
 sheet.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
- if(d.v)app.view?.preset(d.v);else if(d.r)pickR(idx[d.r]);else if(d.b)showB(byId[d.b]);else if(d.f)showF(app.sel.b,+d.f);else if('home'in d){$('q').value='';showHome()}});
+ if(d.v)app.view?.preset(d.v);else if(d.a)showAlley(+d.a);else if(d.r)pickR(idx[d.r]);else if(d.b)showB(byId[d.b]);else if(d.f)showF(app.sel.b,+d.f);else if('home'in d){$('q').value='';showHome()}});
 
 /* ── 搜尋欄 ── */
 const q=$('q'),list=$('list');let hits=[],cur=0;
