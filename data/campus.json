@@ -331,6 +331,8 @@
       "code": "J",
       "displayName": "新聞大廈",
       "floorCount": 5,
+      "baseHeight": 7.5,
+      "baseHeightNote": "蓋在擋土牆上，1 樓比木柵路高約兩層樓，從 2025 年 4 月街景的比例估計",
       "basementCount": 0,
       "floorHeights": [3.6,3.6,3.6,3.6,3.6],
       "floorHeightConfidence": "estimate",
@@ -789,7 +791,9 @@
       {"text":"管院側門","at":[131,253]},
       {"text":"傳播學院大門","at":[217.4,33.3]},
       {"text":"新苑宿舍","at":[229.3,-50.8]},
-      {"text":"萊爾富","at":[66,-44]}
+      {"text":"萊爾富","at":[66,-44]},
+      {"text":"學校側門（機車出口）","at":[72.5,-25.5]},
+      {"text":"試院路校門","at":[12,-24]}
     ]
   },
   "sources": [

@@ -5,13 +5,16 @@ import {brick,grid,stain,skyEnv,foliage,rooms} from './textures.js';
 const cache=new Map();
 /* 同色、沒有其他設定的材質共用一份 */
 export const std=(c,o)=>{if(o)return new THREE.MeshStandardMaterial({color:c,roughness:.92,...o});if(!cache.has(c))cache.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.92}));return cache.get(c)};
+/* 是不是上面那種只有顏色的共用材質 */
+export const plain=m=>cache.get(m.color.getHex())===m;
 
 export function createMaterials(renderer){
- /* 舍我樓以外各棟共用：牆和玻璃各一種，顏色在頂點上（色號在 massing.js 的 PAL）。Cut 是選樓層時的剖面版 */
- const clip=new THREE.Plane(new THREE.Vector3(0,-1,0),1e4),cut={clippingPlanes:[clip],clipShadows:true,side:THREE.DoubleSide},
+ /* 舍我樓以外各棟共用：牆和玻璃各一種，顏色在頂點上（色號在 massing.js 的 PAL）。Cut 是選樓層時的剖面版：
+    高過 clip 而且在 keep 分界後面的才切掉。keep 平常設在極遠處，等於整棟都切 */
+ const clip=new THREE.Plane(new THREE.Vector3(0,-1,0),1e4),keep=new THREE.Plane(new THREE.Vector3(1,0,0),-1e6),cut={clippingPlanes:[clip,keep],clipIntersection:true,clipShadows:true,side:THREE.DoubleSide},
   W={vertexColors:true,...grid(['#ffffff','#f3f3f3','#eaeaea','#f8f8f8'],'#c9c9c9',20),aoMap:stain(),aoMapIntensity:1},
   G={vertexColors:true,roughness:.12,envMap:skyEnv(renderer),emissive:0xffc56b,emissiveMap:rooms(),emissiveIntensity:0},
-  halls={clip,wall:std(0xffffff,W),wallCut:std(0xffffff,{...W,...cut}),glass:std(0xffffff,G),glassCut:std(0xffffff,{...G,...cut})};
+  halls={clip,keep,wall:std(0xffffff,W),wallCut:std(0xffffff,{...W,...cut}),glass:std(0xffffff,G),glassCut:std(0xffffff,{...G,...cut})};
  const HOT=new THREE.MeshStandardMaterial({color:0xe8114f,emissive:0xe8114f,emissiveIntensity:.35}),
   HOTX=new THREE.MeshStandardMaterial({color:0xe8114f,emissive:0xe8114f,emissiveIntensity:.6,depthTest:false,transparent:true,opacity:1}),
   HOTS=new THREE.MeshStandardMaterial({color:0xff7d9f,emissive:0xe8114f,emissiveIntensity:.2,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide}),
@@ -29,6 +32,7 @@ export function createFacade(renderer,clip){
   tower:M(0xffffff,.88,{...grid(['#cba084','#c99c80','#cda489','#c79a7d'],'#bb917a',40),aoMap:dirt}),
   mosaic:M(0xffffff,.8,grid(['#d6d2c8','#c3c0b8','#e2ded4','#b4b1aa'],'#8f8b84',40)),
   cream:M(0xcdb792,.85,{aoMap:dirt}),
+  spandrel:M(0xb5665c,.9),
   inner:M(0x75655a,.94,{side:THREE.DoubleSide}),
   floor:M(0xb9ac99,.92,{side:THREE.DoubleSide}),
   pave:M(0xffffff,.92,grid(['#c39c8f','#caa497','#bb9386','#cdab9d'],'#7f6961',10)),

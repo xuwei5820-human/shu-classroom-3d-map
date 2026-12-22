@@ -16,6 +16,8 @@ export function buildShewo(data,{sc,r},{HOT,HOTX,HOTS,GHOST},pick){
  /* 方格深窗：窗洞內退 0.8 m */
  const gridFloor=(W,L,f,o={})=>{const v=y(f),hs=[];for(const[a,c]of bays(L-(o.from||0),3).map(q=>q.map(u=>u+(o.from||0)))){const q=[a+.32,c-.32,v+.95,v+3.15];hs.push(rectHole(...q,.8));W.window(...q,.8,3,2);W.rect('inner',q[0],q[1],q[2],q[2]+.02,.79)}
   W.panel('brick',0,L,v,v+H,hs)};
+ /* 北面的方格：窗洞較淺，窗下是紅色牆板（2025 年 1 月街景） */
+ const redGrid=(W,L,f)=>{const v=y(f),hs=[];for(const[a,c]of bays(L,3)){const q=[a+.3,c-.3];hs.push(rectHole(...q,v+.35,v+3.3,.4));W.rect('spandrel',...q,v+.35,v+1.3,.39);W.box('mosaic',...q,v+1.24,v+1.32,.2,.39);W.window(...q,v+1.32,v+3.3,.38,2,1)}W.panel('brick',0,L,v,v+H,hs)};
  /* 頂樓：連續高窗加米色簷帶 */
  const cleres=(W,L,f)=>{const v=y(f),q=[];W.panel('brick',0,L,v,v+.8);for(const[a,c]of bays(L,3)){q.push(rectHole(a+.1,c-.1,v+1.05,v+2.85,.16));W.window(a+.1,c-.1,v+1.05,v+2.85,.16,3,2)}
   W.panel('cream',0,L,v+.8,v+H,q);W.box('cream',-.35,L+.35,v+H-.55,v+H+.12,-.45,.1)};
@@ -97,11 +99,11 @@ export function buildShewo(data,{sc,r},{HOT,HOTX,HOTS,GHOST},pick){
   for(let f=1;f<=12;f++){p.panel('brick',0,6,y(f),y(f)+H);pe.panel('brick',0,sz1<pz1?pz1-sz1:0,y(f),y(f)+H)}
   p.box('teal',.9,1.7,4.4,12*H-1.6,-.18,.1);for(let v=4.4;v<12*H-1.6;v+=1.23)p.bar(.88,1.72,v,v+.07,-.22,-.16);
   b.box('brick',2.6,12*H,sz1-1,px1,12*H+2.6,pz1);
-  /* 東端：實牆中央一道深縫，兩側小窗 */
+  /* 東端：實牆中央一道深縫，兩側小窗；二到四樓換成外凸的方窗（2025 年 1 月街景） */
   const e=wall([sx1,sz1],EAST,[1,0]),LE=sz1-sz0,c=LE/2;
-  for(let f=1;f<=12;f++){const v=y(f),hs=[rectHole(c-.6,c+.6,v+.02,v+H-.02,1)];e.window(c-.6,c+.6,v+.5,v+3,.98,1,2);e.rect('dark',c-.6,c+.6,v,v+H,1);for(const u of[c-2.9,c+2.2]){hs.push(rectHole(u,u+.7,v+1.2,v+2.6,.2));e.window(u,u+.7,v+1.2,v+2.6,.2,1,1)}e.panel('brick',0,LE,v,v+H,hs)}coping(e,LE,12*H,1);
-  /* 北面沒有近照，先沿用同一套方格窗 */
-  const n=wall([sx1,sz0],N,[0,-1]),LN=sx1-sx0;for(let f=1;f<=12;f++)gridFloor(n,LN,f);coping(n,LN,12*H,1);
+  for(let f=1;f<=12;f++){const v=y(f),hs=[rectHole(c-.6,c+.6,v+.02,v+H-.02,1)];e.window(c-.6,c+.6,v+.5,v+3,.98,1,2);e.rect('dark',c-.6,c+.6,v,v+H,1);for(const u of[c-2.9,c+2.2]){hs.push(rectHole(u,u+.7,v+1.2,v+2.6,.2));e.window(u,u+.7,v+1.2,v+2.6,.2,1,1)}e.panel('brick',0,LE,v,v+H,hs);if(f>1&&f<5)e.window(c-.95,c+.95,v+.9,v+2.7,-.72,1,2)}coping(e,LE,12*H,1);e.box('brick',c-1.35,c+1.35,H-.2,4*H-.1,-.7,0);
+  /* 北面：方格窗從東端的實牆之後開始，依 2025 年 1 月街景；一樓被樹擋住，是推估 */
+  const n=wall([sx1,sz0],N,[0,-1]),LN=sx1-sx0;for(let f=1;f<=12;f++)redGrid(n,LN,f);coping(n,LN,12*H,1);
 
   /* 西端玻璃尖窗：三角形凸窗，上下收尖 */
   const cz=sz0+6.2,x=sx0,hw=1.35,o=1.15,T=12*H-.45,B0=31.4,B1=29.2;
