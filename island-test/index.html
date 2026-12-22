@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>世新教室 3D 地圖（懸浮島原型）</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/tomacco/amazing-glass@3115241891281a5066f14a6ecfaefa9a2b7603fd/dist/amazing-glass.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="stage" aria-label="校園 3D 模型，可拖曳旋轉、雙指縮放"></div>
+<div id="tags"></div>
+<p id="nogl" hidden>這台裝置無法顯示 3D，但仍可查樓層和走法。</p>
+
+<main id="island" data-mode="center">
+  <div id="inner">
+    <form id="f" role="search" autocomplete="off">
+      <label for="q">搜尋我的教室在哪</label>
+      <div class="field"><input id="q" type="text" enterkeyhint="search" autocapitalize="characters" spellcheck="false" placeholder="輸入課表代碼，例如 R602" aria-controls="list"><button id="clear" type="button" aria-label="清除" hidden>×</button></div>
+      <ul id="list"></ul>
+    </form>
+    <button id="pill" type="button" hidden>搜尋我的教室在哪</button>
+    <section id="card" aria-live="polite" hidden></section>
+  </div>
+</main>
+
+<button id="tab" type="button" aria-expanded="false" aria-controls="side"><span>大樓清單</span></button>
+<div id="veil" hidden></div>
+<aside id="side" aria-label="大樓清單" inert></aside>
+<p id="credit">學生自製，非官方　© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 貢獻者</p>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}
+</script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
