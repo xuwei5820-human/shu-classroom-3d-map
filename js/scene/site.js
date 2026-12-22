@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import {std,createGround,createLeaves} from './materials.js';
-import {walls,flat,box} from './kit.js';
+import {walls,flat,box,settle} from './kit.js';
 
 export const inP=(x,z,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if(a[1]>z!==b[1]>z&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 export const segD=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz)};
 
 /* 地形、道路、操場、工地和樹。 */
 /* 山洞走廊：把低於洞頂的地面和樹拿掉，才不會穿進洞裡 */
-export function buildSite(B,{land,river,roads,alley,wall,sideGate,tunnel,plazas,court,construction,track,hills,plazaTrees,lamps},{sc,put},pick){
+export function buildSite(B,{land,river,roads,alley,wall,sideGate,tunnel,plazas,court,construction,track,hills,plazaTrees,lamps},stage,pick){
+ const{sc}=stage,made=[],put=(...a)=>{const e=stage.put(...a);made.push(e);return e};
  const {paving,campus,asphalt}=createGround();
  const flats=[...land,...plazas,court,river,...B.map(b=>b.poly)];
  const hill=(x,z)=>{let h=0;for(const[a,b,k,rx,rz]of hills)h+=k*Math.exp(-(((x-a)/rx)**2)-(((z-b)/rz)**2));if(h<.4)return 0;let d=1e9;
@@ -30,7 +31,7 @@ export function buildSite(B,{land,river,roads,alley,wall,sideGate,tunnel,plazas,
  const ground=put(g0,std(0xffffff,{vertexColors:true}),0,{receiveShadow:true});
  {const v=level.flatMap(([a,b,c,d])=>[a,0,b,a,0,d,c,0,d,a,0,b,c,0,d,c,0,b]),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(v.map((_,i)=>i%3===1?1:0),3));put(g,std(0xa9a592),0,{receiveShadow:true})}
  const over=(p,c,y)=>put(flat(p),c.isMaterial?c:std(c),y,{receiveShadow:true});
- land.forEach(p=>over(p,campus,.25));over(river,0x6f8587,.3);plazas.forEach(p=>over(p,paving,.5));over(court,0x5f8474,.5);
+ land.forEach(p=>over(p,campus,.25));over(river,0x6f8587,.3);plazas.forEach(p=>over(p,paving,.5));over(court,0x4e7fa0,.5);
  const ribbon=(p,w,c,y)=>{const L=[],R=[];p.forEach((q,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l*w/2,nz=(b[0]-a[0])/l*w/2;L.push([q[0]+nx,q[1]+nz]);R.push([q[0]-nx,q[1]-nz])});
   const v=[];for(let i=1;i<p.length;i++){const a=L[i-1],b=R[i-1],c2=R[i],d=L[i];v.push(a[0],0,a[1],c2[0],0,c2[1],b[0],0,b[1],a[0],0,a[1],d[0],0,d[1],c2[0],0,c2[1])}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(v.map((_,i)=>i%3===1?1:0),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(v.filter((_,i)=>i%3!==1),2));return put(g,c,y,{receiveShadow:true})};
@@ -57,7 +58,7 @@ export function buildSite(B,{land,river,roads,alley,wall,sideGate,tunnel,plazas,
  /* 操場 */
  {const c=track,oval=(w,h)=>{const s=new THREE.Shape(),r=h/2,a=w/2-r;s.moveTo(-a,-r);s.lineTo(a,-r);s.absarc(a,0,r,-Math.PI/2,Math.PI/2);s.lineTo(-a,r);s.absarc(-a,0,r,Math.PI/2,Math.PI*1.5);return s};
   const add=(g,c0,y)=>{g.rotateX(-Math.PI/2);g.rotateY(-.158);const e=put(g,std(c0),y,{receiveShadow:true});e.position.x=c[0];e.position.z=c[1]};
-  add(new THREE.ShapeGeometry(oval(87,44),20),0x9c5a49,.45);add(new THREE.ShapeGeometry(oval(75,32),20),0x6a7f55,.6);add(new THREE.PlaneGeometry(46,26),0x557a70,.75)}
+  add(new THREE.ShapeGeometry(oval(87,44),20),0x9c5a49,.45);add(new THREE.ShapeGeometry(oval(75,32),20),0x76917c,.6);add(new THREE.PlaneGeometry(46,26),0x6d8b76,.75)}
  /* 工地後段：照片沒拍到，只畫圍籬。主樓在 buildings/studio.js */
  construction.slice(1).forEach(p=>{over(p,0x96836a,.6);const w=put(walls(p,2.4,4),std(0xc79a3c,{side:THREE.DoubleSide}),0,{castShadow:true});w.userData={site:1};pick.push(w)});
  /* 樹 */
@@ -72,7 +73,9 @@ export function buildSite(B,{land,river,roads,alley,wall,sideGate,tunnel,plazas,
   const globes=lamps.flatMap(([x,z])=>[[-.55,0],[.55,0],[0,-.55],[0,.55]].map(q=>[x+q[0],z+q[1]]));
   many(new THREE.CylinderGeometry(.06,.09,3.6,8),std(0x2f3133),lamps,p=>o.position.set(p[0],2.3,p[1]));
   many(new THREE.BoxGeometry(1.2,.06,.06),std(0x2f3133),[...lamps,...lamps],(p,i)=>{o.position.set(p[0],3.9,p[1]);o.rotation.y=i<lamps.length?0:Math.PI/2});
-  many(new THREE.SphereGeometry(.24,14,10),std(0xd9d6cc,{roughness:.35}),globes,p=>o.position.set(p[0],4.15,p[1]))}
+  many(new THREE.SphereGeometry(.24,9,6),std(0xd9d6cc,{roughness:.35}),globes,p=>o.position.set(p[0],4.15,p[1]))}
+ /* 地面和工地圍籬要點選、步行路線要開關，這幾個不合併 */
+ settle(sc,made.filter(e=>![ground,trail,path].includes(e)&&!e.userData.site));
  return{ground,route,hill,trail,path,asphalt,bounds:[X0,X1,Z0,Z1]}}
 
 /* 三種樹型：樹幹加上散布在樹冠外圍的葉簇，合併後以 InstancedMesh 繪製。 */

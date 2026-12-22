@@ -9,12 +9,13 @@ import {buildShewo} from '../buildings/shewo.js';
 import {buildGate} from '../buildings/gate.js';
 import {buildStudio} from '../buildings/studio.js';
 import {buildCommGate} from '../buildings/commgate.js';
+import {buildNorthWall} from '../buildings/northwall.js';
 import {buildTown} from '../buildings/town.js';
 import {buildStreet,rise} from '../buildings/street.js';
 import {buildSurround} from '../buildings/surround.js';
 
 /* 每棟從最好認的那一面看：0 是南面，往東為正（弧度） */
-const AZ={J:.15,W:-.6,AD:.1,G:-.1,L:-.55,A:-1.2,C:1.15,M:.5,OM:2.1,V:2.75,K:-2.45,S:2.45};
+const AZ={J:.15,W:-.6,AD:.1,G:.3,L:-.55,A:-2.65,C:1.15,M:.5,OM:2.1,V:2.75,K:-2.45,S:2.45};
 
 /* 組裝校園場景，負責按需重繪、鏡頭移動、選取樣式和點選。 */
 export function build3D(data,app,ui){
@@ -22,13 +23,13 @@ export function build3D(data,app,ui){
  const stage=createStage(el,still),{r,sc,cam,hemi,sun,ctl,put,shadowAt}=stage;
  const mats=createMaterials(r),{ROOM}=mats;
  const pick=[],halls=buildMassing(data,mats,stage,pick),{ground:terrain,route,hill,trail,path,asphalt,bounds}=buildSite(B,data.site,stage,pick);
- const shewo=buildShewo(data,stage,mats,pick),gate=buildGate(data.site.tunnel,stage),comm=buildCommGate(data.site,stage,mats),walk={...gate.presets,...comm.presets,...buildStudio(data.site.construction,stage,pick).presets,shops:{eye:[203.4,3.4,3.4],look:[191.5,5.6,-17],fov:54},xinyuan:{eye:[237.5,4.6,-20.5],look:[233.5,10.2,-44],fov:66},hilife:{eye:[79,3.4,-32],look:[66,4.4,-42],fov:60},alley:{eye:[255,235,310],look:[138,0,163],fov:38,air:true},
+ const shewo=buildShewo(data,stage,mats,pick),gate=buildGate(data.site.tunnel,stage),comm=buildCommGate(data.site,stage,mats),north=buildNorthWall(data.site,stage,mats),walk={...gate.presets,...comm.presets,...north.presets,...buildStudio(data.site.construction,stage,pick).presets,shops:{eye:[203.4,3.4,3.4],look:[191.5,5.6,-17],fov:54},xinyuan:{eye:[237.5,4.6,-20.5],look:[233.5,10.2,-44],fov:66},hilife:{eye:[79,3.4,-32],look:[66,4.4,-42],fov:60},alley:{eye:[255,235,310],look:[138,0,163],fov:38,air:true},
   /* 小門到管院，站在路上看（位置和方向對應街景） */
   a1:{eye:[147.5,2.6,86],look:[136.5,3.2,69.5],fov:48},a2:{eye:[143.6,2.6,80.4],look:[160,5,112],fov:48},a3:{eye:[181.5,2.6,194.5],look:[150,6.5,203.5],fov:48},a4:{eye:[119.6,2.6,219.8],look:[141,6.5,256],fov:48},a5:{eye:[141.4,2.8,253.6],look:[127.5,6.2,252.6],fov:56}};
  const {lab,pin,drawTags}=createLabels(data,cam,document.getElementById('tags'),ui);
 
- /* 遠看不到的細節（窗框、欄杆、樹籬）：離中心太遠就不畫，預設 420 公尺。鏡頭越低，遠處越容易被擋住，所以周邊房屋的距離跟著縮短 */
- const fine=[[shewo.origin.x,shewo.origin.z,shewo.fine],[214,24,comm.fine]],lod=()=>{for(const[x,z,L,far=420,from=0,low=.4]of fine){const v=Math.hypot(cam.position.x-x,cam.position.y,cam.position.z-z),k=far<=420?ground?.55:1:ground?low:Math.min(1,.4+cam.position.y/840),on=v<far*k&&v>=from*k;for(const e of L)e.visible=on}};
+ /* 遠看不到的細節（窗框、欄杆、樹籬）：離中心太遠就不畫，預設 420 公尺，舍我樓的窗框最多最細，280 公尺外就看不到。鏡頭越低，遠處越容易被擋住，所以周邊房屋的距離跟著縮短 */
+ const fine=[[shewo.origin.x,shewo.origin.z,shewo.fine,280],[214,24,comm.fine],...north.fine],lod=()=>{for(const[x,z,L,far=420,from=0,low=.4]of fine){const v=Math.hypot(cam.position.x-x,cam.position.y,cam.position.z-z),k=far<=420?ground?.55:1:ground?low:Math.min(1,.4+cam.position.y/840),on=v<far*k&&v>=from*k;for(const e of L)e.visible=on}};
  let W=1,H=1,ox=0,oy=0,until=0,fly=null,raf=0;
  const frame=now=>{raf=0;
   if(fly){const t=Math.min(1,(now-fly.t)/fly.d),k=t<.5?4*t**3:1-((2-2*t)**3)/2;ctl.target.lerpVectors(fly.a,fly.b,k);cam.position.lerpVectors(fly.c,fly.e,k);if(t>=1)fly=null;until=now+300}

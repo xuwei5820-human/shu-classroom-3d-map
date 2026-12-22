@@ -6,10 +6,20 @@ import {plantTrees,plantBushes} from '../scene/site.js';
    圍牆走線和南側大門位置取自 OpenStreetMap；樣式依 2025 年 4 月街景目測，尺寸由畫面比例換算。
    警衛亭位置、綠島形狀和門內步道是推估。 */
 const G=.85; /* 人行道的高度，比路面高約 10 公分 */
-/* 由北往南：矮牆、北側鐵門、磚牆、行人小門、字牌牆、南側鐵門、南側磚牆 */
-const LOW=[[175.2,-11.3],[187.4,-7],[192.2,-3.1],[200,4.7],[209.7,14.4],[210.5,15.3]],
+/* 由北往南：傳播大廈北側的車輛門（V0 到 LOW 起點）、矮牆、北側鐵門、磚牆、行人小門、字牌牆、南側鐵門、南側磚牆 */
+const V0=[179.4,-9.82],LOW=[[184.96,-7.86],[187.4,-7],[192.2,-3.1],[200,4.7],[209.7,14.4],[210.5,15.3]],
  N0=[210.5,15.3],N1=[215.9,21.3],P0=[216.93,24.16],S0=[217.3,25.2],S1=[216.3,30.7],D1=[219.2,36],E1=[222.4,40.3],E2=[221.9,41.1];
 const len=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+
+/* 圍牆到馬路之間的人行道和路緣。red 決定哪一段路緣是紅色，flat 是鋪面高度 */
+export function sidewalk(k,path,{points:road,width},{slab='slab',red=()=>false,flat=0}={}){
+ const near=(x,z)=>{let b=[1e9];for(let i=1;i<road.length;i++){const p=road[i-1],q=road[i],l=(q[0]-p[0])**2+(q[1]-p[1])**2,t=Math.max(0,Math.min(1,((x-p[0])*(q[0]-p[0])+(z-p[1])*(q[1]-p[1]))/l)),c=mix(p,q,t),e=Math.hypot(x-c[0],z-c[1]);if(e<b[0])b=[e,c]}return b},
+  line=path.flatMap((p,i,A)=>{if(!i)return[p];const n=Math.ceil(len(A[i-1],p)/2.5);return Array.from({length:n},(_,j)=>mix(A[i-1],p,(j+1)/n))}),
+  edge=line.map(p=>{const[e,c]=near(...p);return mix(c,p,(width/2-.05)/e)}),up=(p,q,y)=>k.p.face(p,q.map(a=>[a[0],y,a[1]]),[0,1,0]);
+ for(let i=1;i<line.length;i++){const a=line[i-1],b=line[i],c=edge[i],e=edge[i-1],col=red(c)?'roofred':'ash',o=[c[0]-b[0],0,c[1]-b[1]],m=mix(e,a,.16/len(e,a)),n=mix(c,b,.16/len(c,b));
+  up(slab,[a,b,n,m],flat);up(col,[m,n,c,e],flat+.01);k.p.face(col,[[e[0],-.2,e[1]],[c[0],-.2,c[1]],[c[0],flat+.01,c[1]],[e[0],flat+.01,e[1]]],o)}}
+/* 柱頂的燈籠燈 */
+export const lanternOn=(d,[x,z],v)=>{const q=r=>[[x-r,z-r],[x+r,z-r],[x+r,z+r],[x-r,z+r]];d.ring('char',q(.05),q(.05),v,v+.1,[1,0]);d.ring('wheat',q(.085),q(.11),v+.1,v+.34,[1,0]);d.ring('char',q(.15),q(.03),v+.34,v+.46,[1,1]);for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const r=.1;d.p.box('char',x+a*r-.012,v+.1,z+b*r-.012,x+a*r+.012,v+.34,z+b*r+.012)}};
 
 export function buildCommGate(site,{sc},{halls:M}){
  const root=new THREE.Group(),k=new Kit({h:3,n:1},root),d=new Kit({h:3,n:1},root);root.position.y=G;sc.add(root);
@@ -27,6 +37,8 @@ export function buildCommGate(site,{sc},{halls:M}){
   post=(F,u,h=2)=>F.box('bronze',u-.05,u+.05,0,h,-.05,.05,true);
  /* 北側鐵門：四扇，關著 */
  {const F=face(d,N0,N1),B=face(k,N0,N1),L=F.L;for(let i=0;i<=4;i++)post(B,.08+(L-.16)*i/4);for(let i=0;i<4;i++)grille(F,.08+(L-.16)*i/4,.08+(L-.16)*(i+1)/4)}
+ /* 傳播大廈北側的車輛門：兩扇，關著（2025 年 4 月街景） */
+ {const F=face(d,V0,LOW[0]),B=face(k,V0,LOW[0]),L=F.L;for(const u of[.35,L/2,L-.35])post(B,u,1.8);grille(F,.35,L/2,1.75);grille(F,L/2,L-.35,1.75);B.quad('slab',[[0,.01,-2.6],[L,.01,-2.6],[L,.01,0],[0,.01,0]],[0,1,0])}
  /* 行人小門：單扇，頂部微彎 */
  {const F=face(d,P0,S0),B=face(k,P0,S0),L=F.L;post(B,.05,1.75);post(B,L-.05,1.75);grille(F,.05,L-.05,1.7);curl(F,L/2,1.05,.88,.88,Math.PI*.31,Math.PI*.69,8)}
  /* 南側鐵門：最南邊固定一小段；南扇往內開，北側兩扇關著 */
@@ -41,9 +53,9 @@ export function buildCommGate(site,{sc},{halls:M}){
   /* 公告牌 */
   for(const[u,w,v0,v1,p]of[[1.7,.38,1.1,1.6,'white'],[2.15,.72,.75,1.62,'pale'],[2.95,.78,1.25,1.62,'white'],[3.82,.76,1.2,1.62,'white'],[4.05,.4,.92,1.16,'sky'],[4.66,.6,1.05,1.6,'white']]){D.box(p,u,u+w,v0,v1,-.03,0);if(p!=='sky')D.rect(u===2.15||u<2||u>4.5?'red':'slate',u+w*.32,u+w*.68,v1-w*.5,v1-w*.14,-.034)}}
  /* 燈籠燈 */
- const lantern=([x,z],v)=>{const q=r=>[[x-r,z-r],[x+r,z-r],[x+r,z+r],[x-r,z+r]];d.ring('char',q(.05),q(.05),v,v+.1,[1,0]);d.ring('wheat',q(.085),q(.11),v+.1,v+.34,[1,0]);d.ring('char',q(.15),q(.03),v+.34,v+.46,[1,1]);for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const r=.1;d.p.box('char',x+a*r-.012,v+.1,z+b*r-.012,x+a*r+.012,v+.34,z+b*r+.012)}},
+ const lantern=(p,v)=>lanternOn(d,p,v),
   pier=([x,z],h,r=.24)=>{const q=e=>[[x-e,z-e],[x+e,z-e],[x+e,z+e],[x-e,z+e]];k.ring('granite',q(r+.03),q(r+.03),-.1,.25,[1,0]);k.ring('brickO',q(r),q(r),.25,h-.14,[1,0]);k.ring('granite',q(r+.05),q(r+.05),h-.14,h,[1,0]);k.flat('granite',q(r+.05),h);lantern([x,z],h)};
- brickWall(N1,mix(P0,N1,.08),2);pier(mix(P0,N1,.08),2.05);pier(N1,2.05);
+ pier(LOW[0],1.85);brickWall(N1,mix(P0,N1,.08),2);pier(mix(P0,N1,.08),2.05);pier(N1,2.05);
  /* 北側矮牆，每 5.5 公尺一根磚柱 */
  {let run=0,next=1.5;const R=[...LOW].reverse();pier([210.35,15.13],1.4,.16);
   for(let i=1;i<R.length;i++){const a=R[i-1],b=R[i],L=len(a,b),F=face(k,b,a);F.box('brickO',0,L,-.1,.55,0,.26,true);F.box('granite',-.03,L+.03,.55,.68,-.05,.31,true);while(next<run+L){pier(mix(a,b,(next-run)/L),1.75);next+=5.5}run+=L}}
@@ -63,11 +75,7 @@ export function buildCommGate(site,{sc},{halls:M}){
     F.quad(p,[at(A,-.1),at(B,-.1),at(B,v),at(A,v)],n);F.quad(p,[at(A,v),at(B,v),at(E,v),at(C,v)],[0,1,0]);F.quad(p,[at(C,m),at(E,m),at(E,v),at(C,v)],n.map(x=>-x));F.quad('steelb',[[c,m,-.03],at(C,m),at(E,m)],[0,1,0])}}}
 
  /* ── 人行道、路緣、門內鋪面 ── */
- const road=site.roads[1].points,near=(x,z)=>{let b=[1e9];for(let i=1;i<road.length;i++){const p=road[i-1],q=road[i],l=(q[0]-p[0])**2+(q[1]-p[1])**2,t=Math.max(0,Math.min(1,((x-p[0])*(q[0]-p[0])+(z-p[1])*(q[1]-p[1]))/l)),c=mix(p,q,t),e=Math.hypot(x-c[0],z-c[1]);if(e<b[0])b=[e,c]}return b},
-  line=[...LOW,N1,P0,S0,S1,D1,E1,E2].flatMap((p,i,A)=>{if(!i)return[p];const n=Math.ceil(len(A[i-1],p)/2.5);return Array.from({length:n},(_,j)=>mix(A[i-1],p,(j+1)/n))}),
-  edge=line.map(p=>{const[e,c]=near(...p);return mix(c,p,(site.roads[1].width/2-.05)/e)}),up=(kit,p,q,y)=>kit.p.face(p,q.map(a=>[a[0],a[2]??y,a[1]]),[0,1,0]);
- for(let i=1;i<line.length;i++){const a=line[i-1],b=line[i],c=edge[i],e=edge[i-1],red=c[1]>8&&c[1]<33,o=[c[0]-b[0],0,c[1]-b[1]],m=mix(e,a,.16/len(e,a)),n=mix(c,b,.16/len(c,b));
-  up(k,'slab',[a,b,n,m],0);up(k,red?'roofred':'ash',[m,n,c,e],.01);k.p.face(red?'roofred':'ash',[[e[0],-.2,e[1]],[c[0],-.2,c[1]],[c[0],.01,c[1]],[e[0],.01,e[1]]],o)}
+ sidewalk(k,[...LOW,N1,P0,S0,S1,D1,E1,E2],site.roads[1],{red:c=>c[1]>8&&c[1]<33});
  {const inner=[[200,48.6],[197.7,37.4],[201.3,14.7],[196.3,13.8],[196,7.5],[192.2,-3.1]],P=[...LOW.slice(2),N1,P0,S0,S1,D1,E1,E2,...inner.slice(0,-1)];k.flat('ash',P,-.02);
   /* 往操場那側的緩坡 */
   k.p.face('ash',[[200,-.02,48.6],[197.7,-.02,37.4],[193.5,-.57,38.2],[195.8,-.57,50.4]],[0,1,0]);

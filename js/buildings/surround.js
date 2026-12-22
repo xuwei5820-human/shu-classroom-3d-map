@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {Kit,bays,inset} from '../scene/massing.js';
 import {plantTrees} from '../scene/site.js';
 import {std} from '../scene/materials.js';
-import {flat} from '../scene/kit.js';
+import {flat,settle} from '../scene/kit.js';
 
 /* 校園外 700 公尺內的房屋、道路、河、綠地和山坡。資料在 data/surround.json，由 tools/build-surround.py 產生。
    輪廓是真的；外牆顏色、窗和屋頂加蓋是推估，沒寫樓層的房屋樓層也是推估。
@@ -61,11 +61,11 @@ export function buildSurround(data,{sc,put},{halls:M},old,[X0,X1,Z0,Z1],asphalt)
   if(R.p.m.conc)R.mesh(false,M.wall).userData={}}
 
  /* 平地、河、綠地、球場、空地 */
- const merge=(L,c,y)=>{const P=[],up=[];for(const s of L){const h=s.map(pairs),v=h.map(q=>q.map(a=>new THREE.Vector2(...a))),all=h.flat();for(const f of THREE.ShapeUtils.triangulateShape(v[0],v.slice(1))){const[a,b,d]=f.map(i=>all[i]),cw=(b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0])>0;for(const q of cw?[a,d,b]:[a,b,d]){P.push(q[0],0,q[1]);up.push(0,1,0)}}}
-  if(!P.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(up,3));put(g,std(c),y,{receiveShadow:true})};
+ const land=[],merge=(L,c,y)=>{const P=[],up=[];for(const s of L){const h=s.map(pairs),v=h.map(q=>q.map(a=>new THREE.Vector2(...a))),all=h.flat();for(const f of THREE.ShapeUtils.triangulateShape(v[0],v.slice(1))){const[a,b,d]=f.map(i=>all[i]),cw=(b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0])>0;for(const q of cw?[a,d,b]:[a,b,d]){P.push(q[0],0,q[1]);up.push(0,1,0)}}}
+  if(!P.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(up,3));land.push(put(g,std(c),y,{receiveShadow:true}))};
  const x1=t.x+(t.nx-1)*t.step,z1=t.z+(t.nz-1)*t.step;
- for(const[a,b,c,d]of[[t.x,t.z,x1,Z0],[t.x,Z1,x1,z1],[t.x,Z0,X0,Z1],[X1,Z0,x1,Z1]])put(flat([[a,b],[a,d],[c,d],[c,b]]),std(0xa9a592),-.02,{receiveShadow:true});
- merge(data.park,0x74805c,.3);merge(data.bare,0x9a8c74,.28);merge(data.pitch,0x6b7d6c,.46);merge(data.river,0x6f8587,.3);
+ for(const[a,b,c,d]of[[t.x,t.z,x1,Z0],[t.x,Z1,x1,z1],[t.x,Z0,X0,Z1],[X1,Z0,x1,Z1]])land.push(put(flat([[a,b],[a,d],[c,d],[c,b]]),std(0xa9a592),-.02,{receiveShadow:true}));
+ merge(data.park,0x74805c,.3);merge(data.bare,0x9a8c74,.28);merge(data.pitch,0x6b7d6c,.46);merge(data.river,0x6f8587,.3);settle(sc,land);
 
  /* 山坡：整片樹冠起伏，路和房屋旁邊壓平 */
  {const P=[],C=[],I=[],part=new Map(),id=new Map(),c=new THREE.Color(),lo=new THREE.Color('#465238'),hi=new THREE.Color('#6b774f'),soil=new THREE.Color('#a9a592'),
