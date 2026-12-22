@@ -18,12 +18,19 @@ import {buildSurround} from '../js/buildings/surround.js';
 const AZ={J:.15,W:-.6,AD:.1,G:.3,L:-.55,A:-2.65,C:1.15,M:.5,OM:2.1,V:2.75,K:-2.45,S:2.45};
 
 /* 原型用：複製自 js/scene/index.js。差別是畫面範圍改看懸浮島（app.pad、app.cover），並多了 route()。 */
-export function build3D(data,app,ui){
+/* 讓出一小段時間給畫面和觸控 */
+const rest=()=>new Promise(r=>setTimeout(r));
+export async function build3D(data,app,ui){
  const {B,BOX,GONE}=data,el=document.getElementById('stage'),still=matchMedia('(prefers-reduced-motion:reduce)');
- const stage=createStage(el,still),{r,sc,cam,hemi,sun,ctl,put,shadowAt}=stage;
- const mats=createMaterials(r),{ROOM}=mats;
- const pick=[],halls=buildMassing(data,mats,stage,pick),{ground:terrain,route,hill,trail,path,asphalt,bounds}=buildSite(B,data.site,stage,pick);
- const shewo=buildShewo(data,stage,mats,pick),gate=buildGate(data.site.tunnel,stage),comm=buildCommGate(data.site,stage,mats),north=buildNorthWall(data.site,stage,mats),walk={...gate.presets,...comm.presets,...north.presets,...buildStudio(data.site.construction,stage,pick).presets,shops:{eye:[203.4,3.4,3.4],look:[191.5,5.6,-17],fov:54},xinyuan:{eye:[237.5,4.6,-20.5],look:[233.5,10.2,-44],fov:66},hilife:{eye:[79,3.4,-32],look:[66,4.4,-42],fov:60},alley:{eye:[255,235,310],look:[138,0,163],fov:38,air:true},
+ const stage=createStage(el,still),{r,sc,cam,hemi,sun,ctl,put,shadowAt}=stage;await rest();
+ const mats=createMaterials(r),{ROOM}=mats;await rest();
+ const pick=[],halls=buildMassing(data,mats,stage,pick);await rest();
+ const {ground:terrain,route,hill,trail,path,asphalt,bounds}=buildSite(B,data.site,stage,pick);await rest();
+ const shewo=buildShewo(data,stage,mats,pick);await rest();
+ const gate=buildGate(data.site.tunnel,stage);await rest();
+ const comm=buildCommGate(data.site,stage,mats);await rest();
+ const north=buildNorthWall(data.site,stage,mats);await rest();
+ const walk={...gate.presets,...comm.presets,...north.presets,...buildStudio(data.site.construction,stage,pick).presets,shops:{eye:[203.4,3.4,3.4],look:[191.5,5.6,-17],fov:54},xinyuan:{eye:[237.5,4.6,-20.5],look:[233.5,10.2,-44],fov:66},hilife:{eye:[79,3.4,-32],look:[66,4.4,-42],fov:60},alley:{eye:[255,235,310],look:[138,0,163],fov:38,air:true},
   /* 小門到管院，站在路上看（位置和方向對應街景） */
   a1:{eye:[147.5,2.6,86],look:[136.5,3.2,69.5],fov:48},a2:{eye:[143.6,2.6,80.4],look:[160,5,112],fov:48},a3:{eye:[181.5,2.6,194.5],look:[150,6.5,203.5],fov:48},a4:{eye:[119.6,2.6,219.8],look:[141,6.5,256],fov:48},a5:{eye:[141.4,2.8,253.6],look:[127.5,6.2,252.6],fov:56}};
  const {lab,pin,drawTags}=createLabels(data,cam,document.getElementById('tags'),ui);
@@ -39,7 +46,7 @@ export function build3D(data,app,ui){
   ctl.update();if(cam.position.y<1.6)cam.position.y=1.6;lod();r.render(sc,cam);drawTags(W,H);under();if(fly||now<until)wake(0)};
  /* 被懸浮島蓋住的標籤不顯示，字才不會疊在一起 */
  const spot=new THREE.Vector3(),under=()=>{const c=app.cover;if(!c)return;for(const l of lab){if(l.e.style.visibility==='hidden')continue;spot.copy(l.v).project(cam);const x=(spot.x+1)*W/2,y=(1-spot.y)*H/2;if(x+l.w/2>c.left-4&&x-l.w/2<c.right+4&&y>c.top-4&&y-l.hh<c.bottom+4)l.e.style.visibility='hidden'}};
- const wake=(ms=900)=>{until=Math.max(until,performance.now()+ms);if(!raf)raf=requestAnimationFrame(frame)};
+ let on=false;const wake=(ms=900)=>{until=Math.max(until,performance.now()+ms);if(on&&!raf)raf=requestAnimationFrame(frame)};
  ctl.addEventListener('change',()=>wake(500));ctl.addEventListener('start',()=>{fly=null;wake()});
  /* 站在地面看時，手機以面板上方看得到的範圍計算視角，才不會切掉塔頂 */
  let base=38,ground=false;
@@ -93,9 +100,13 @@ export function build3D(data,app,ui){
   r.toneMappingExposure=d?1.05:.84;hemi.intensity=d?.9:2.35;hemi.color.set(d?0x9fb8e8:0xc9d6e2);sun.intensity=d?.6:2.4;sun.color.set(d?0xb9ccff:0xfff1dc);shewo.night(d);halls.night(d);wake()};
  new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
  addEventListener('resize',size);
- document.fonts?.ready.then(()=>{lab.forEach(l=>l.w=l.hh=0);wake()});
  /* 周邊房屋不影響查教室，晚一點再載入；失敗也不影響其他功能。先近後遠 */
- const later=(f,build)=>fetch(new URL('../data/'+f,import.meta.url)).then(q=>q.json()).then(t=>{fine.push(...build(t));r.shadowMap.needsUpdate=true;wake()}).catch(e=>console.error(e));
- later('town.json',t=>[[150,160,buildTown(t,data.site,stage,mats,(x,z)=>Math.max(hill(x,z),rise(x,z))).fine]]).then(()=>later('street.json',t=>buildStreet(t,data.site,stage,mats).fine)).then(()=>later('surround.json',t=>buildSurround(t,stage,mats,hill,bounds,asphalt).fine));
+ const get=f=>fetch(new URL('../data/'+f,import.meta.url)).then(q=>q.json());
+ /* 等畫面畫好、也沒有人在打字時才建，不搶手機的運算 */
+ const calm=async()=>{await new Promise(r=>setTimeout(r,250));for(let i=0;i<40&&document.activeElement===ui.q;i++)await new Promise(r=>setTimeout(r,250))};
+ app.extra=async()=>{for(const[f,build]of[['town.json',t=>[[150,160,buildTown(t,data.site,stage,mats,(x,z)=>Math.max(hill(x,z),rise(x,z))).fine]]],['street.json',t=>buildStreet(t,data.site,stage,mats).fine],['surround.json',t=>buildSurround(t,stage,mats,hill,bounds,asphalt).fine]])
+  try{const t=await get(f);await calm();fine.push(...build(t));r.shadowMap.needsUpdate=true;wake()}catch(e){console.error(e)}};
  app.view={paint,focus,size,home,preset,guide,clear,wake,info:r.info};theme();
- cam.position.set(-20,560,520);ctl.target.set(-45,0,62);size()}
+ cam.position.set(-20,560,520);ctl.target.set(-45,0,62);size();
+ /* 先在背景編譯材質再畫第一張，避免卡住 */
+ await r.compileAsync(sc,cam);on=true;wake()}
