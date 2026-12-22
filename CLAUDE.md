@@ -39,7 +39,7 @@ GitHub：https://github.com/xuwei5820-human/shu-classroom-3d-map（公開）
 ## 手機效能
 
 - `setPixelRatio(Math.min(window.devicePixelRatio, 2))`
-- 靜止時不得重繪。
+- 靜止時不得重繪。例外：新介面（`island-test/`）的搜尋框開著時，校園以空拍視角持續環繞（2026-12-22 使用者要求）；選到教室或碰到地圖就要停，停下後重繪 0 次。
 - 單棟不超過 60 draw calls、12 萬三角形。
 
 ## 資料

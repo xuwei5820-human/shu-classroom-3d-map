@@ -14,6 +14,10 @@ import {buildTown} from '../js/buildings/town.js';
 import {buildStreet,rise} from '../js/buildings/street.js';
 import {buildSurround} from '../js/buildings/surround.js';
 
+/* 開場空拍環繞：一圈幾秒，繞著哪一點轉（公尺）。r 是距離、pol 是和正上方的夾角，分手機、電腦。
+   鏡頭高度是 r×cos(pol)，約 131 和 135 公尺；路線上的山最高約 93 公尺，再低要先確認不會撞到 */
+const LAP=80,HUB=[-60,22],SKY={phone:{r:480,pol:1.285,az:-1.05},desk:{r:430,pol:1.26,az:.2}};
+
 /* 每棟從最好認的那一面看：0 是南面，往東為正（弧度） */
 const AZ={J:.15,W:-.6,AD:.1,G:.3,L:-.55,A:-2.65,C:1.15,M:.5,OM:2.1,V:2.75,K:-2.45,S:2.45};
 
@@ -35,15 +39,18 @@ export async function build3D(data,app,ui){
   a1:{eye:[147.5,2.6,86],look:[136.5,3.2,69.5],fov:48},a2:{eye:[143.6,2.6,80.4],look:[160,5,112],fov:48},a3:{eye:[181.5,2.6,194.5],look:[150,6.5,203.5],fov:48},a4:{eye:[119.6,2.6,219.8],look:[141,6.5,256],fov:48},a5:{eye:[141.4,2.8,253.6],look:[127.5,6.2,252.6],fov:56}};
  const {lab,pin,drawTags}=createLabels(data,cam,document.getElementById('tags'),ui);
 
- /* 遠看不到的細節（窗框、欄杆、樹籬）：離中心太遠就不畫，預設 420 公尺，舍我樓的窗框最多最細，280 公尺外就看不到。鏡頭越低，遠處越容易被擋住，所以周邊房屋的距離跟著縮短 */
- const fine=[[shewo.origin.x,shewo.origin.z,shewo.fine,280],[214,24,comm.fine],...north.fine],lod=()=>{for(const[x,z,L,far=420,from=0,low=.4]of fine){const v=Math.hypot(cam.position.x-x,cam.position.y,cam.position.z-z),k=far<=420?ground?.55:1:ground?low:Math.min(1,.4+cam.position.y/840),on=v<far*k&&v>=from*k;for(const e of L)e.visible=on}};
+ /* 遠看不到的細節（窗框、欄杆、樹籬）：離中心太遠就不畫，預設 420 公尺，舍我樓的窗框最多最細，280 公尺外就看不到。鏡頭越低，遠處越容易被擋住，所以周邊房屋的距離跟著縮短；手機環繞時全部再縮短，守住 30 萬個三角形 */
+ const fine=[[shewo.origin.x,shewo.origin.z,shewo.fine,280],[214,24,comm.fine],...north.fine],lod=()=>{const lite=thumb.matches&&touring();for(const[x,z,L,far=420,from=0,low=.4]of fine){const v=Math.hypot(cam.position.x-x,cam.position.y,cam.position.z-z),k=far<=420?lite?.5:ground?.55:1:ground?low:Math.min(1,.4+cam.position.y/840)*(lite?.5:1),on=v<far*k&&v>=from*k;for(const e of L)e.visible=on}};
  let W=1,H=1,oy=0,oyTo=0,until=0,fly=null,raf=0,way=null;
  const free=()=>Math.max(220,innerHeight-app.pad.top-app.pad.bottom);
- const frame=now=>{raf=0;
+ /* 環繞只在搜尋框開著時進行；手機每秒畫 30 次就好，省電也不影響打字 */
+ const thumb=matchMedia('(pointer:coarse)'),touring=()=>!!app.tour&&!still.matches;let last=0,first=true,round=false;ctl.autoRotateSpeed=60/LAP;
+ const frame=now=>{raf=0;ctl.autoRotate=touring()&&!fly;if(ctl.autoRotate&&thumb.matches&&now-last<30)return wake(0);
+  const dt=Math.min(.1,(now-last)/1000);last=now;
   if(fly){const t=Math.min(1,(now-fly.t)/fly.d),k=t<.5?4*t**3:1-((2-2*t)**3)/2;ctl.target.lerpVectors(fly.a,fly.b,k);cam.position.lerpVectors(fly.c,fly.e,k);if(t>=1)fly=null;until=now+300}
   if(oy!==oyTo){oy=still.matches||Math.abs(oyTo-oy)<.5?oyTo:oy+(oyTo-oy)*.14;cam.setViewOffset(W,H,0,oy,W,H);until=Math.max(until,now+60)}
   if(way&&way.t<1){way.t=still.matches?1:Math.min(1,Math.max(0,(now-way.from)/1300));way.line.geometry.setDrawRange(0,Math.ceil(way.n*way.t)*6);until=Math.max(until,now+60)}
-  ctl.update();if(cam.position.y<1.6)cam.position.y=1.6;lod();r.render(sc,cam);drawTags(W,H);under();if(fly||now<until)wake(0)};
+  ctl.update(dt);if(cam.position.y<1.6)cam.position.y=1.6;lod();r.render(sc,cam);drawTags(W,H);under();if(fly||touring()||now<until)wake(0)};
  /* 被懸浮島蓋住的標籤不顯示，字才不會疊在一起 */
  const spot=new THREE.Vector3(),under=()=>{const c=app.cover;if(!c)return;for(const l of lab){if(l.e.style.visibility==='hidden')continue;spot.copy(l.v).project(cam);const x=(spot.x+1)*W/2,y=(1-spot.y)*H/2;if(x+l.w/2>c.left-4&&x-l.w/2<c.right+4&&y>c.top-4&&y-l.hh<c.bottom+4)l.e.style.visibility='hidden'}};
  let on=false;const wake=(ms=900)=>{until=Math.max(until,performance.now()+ms);if(on&&!raf)raf=requestAnimationFrame(frame)};
@@ -53,9 +60,12 @@ export async function build3D(data,app,ui){
  const fit=()=>{const vis=free();cam.fov=ground?2*Math.atan(Math.tan(base*Math.PI/360)*innerHeight/vis)*180/Math.PI:base};
  const size=()=>{W=innerWidth;H=innerHeight;oyTo=(app.pad.bottom-app.pad.top)/2;r.setSize(W,H);cam.aspect=W/H;fit();cam.setViewOffset(W,H,0,oy,W,H);cam.updateProjectionMatrix();wake(100)};
  const go=(x,y,z,dist,az,pol)=>{const b=new THREE.Vector3(x,y,z),e=new THREE.Vector3().setFromSphericalCoords(dist,pol,az).add(b);
-  fly={t:performance.now(),d:still.matches?1:1300,a:ctl.target.clone(),b,c:cam.position.clone(),e};wake()};
+  fly={t:performance.now(),d:still.matches?1:1300,a:ctl.target.clone(),b,c:cam.position.clone(),e};first=false;wake()};
  const wide=()=>{const k=Math.max(1,1.15/Math.min(1.6,innerWidth/(innerHeight*.62)));return k};
- const home=()=>innerWidth<900?go(-75,0,25,1010,-1.05,.7):go(-20,0,95,760,.2,.84);
+ /* 開著搜尋框就飛到環繞高度，從目前的方向接著繞；要求減少動態的裝置維持靜止的俯瞰 */
+ const home=()=>{if(!touring())return rest0();const s=innerWidth<900?SKY.phone:SKY.desk;go(HUB[0],0,HUB[1],s.r,first?s.az:ctl.getAzimuthalAngle(),s.pol)};
+ const tour=()=>{const t=touring();if(t&&!round)focus();round=t;wake()};
+ const rest0=()=>innerWidth<900?go(-75,0,25,1010,-1.05,.7):go(-20,0,95,760,.2,.84);
  let roomBox=null;
  const paint=()=>{
   if(roomBox){sc.remove(roomBox);roomBox.geometry.dispose();roomBox=null}
@@ -106,7 +116,7 @@ export async function build3D(data,app,ui){
  const calm=async()=>{await new Promise(r=>setTimeout(r,250));for(let i=0;i<40&&document.activeElement===ui.q;i++)await new Promise(r=>setTimeout(r,250))};
  app.extra=async()=>{for(const[f,build]of[['town.json',t=>[[150,160,buildTown(t,data.site,stage,mats,(x,z)=>Math.max(hill(x,z),rise(x,z))).fine]]],['street.json',t=>buildStreet(t,data.site,stage,mats).fine],['surround.json',t=>buildSurround(t,stage,mats,hill,bounds,asphalt).fine]])
   try{const t=await get(f);await calm();fine.push(...build(t));r.shadowMap.needsUpdate=true;wake()}catch(e){console.error(e)}};
- app.view={paint,focus,size,home,preset,guide,clear,wake,info:r.info};theme();
+ app.view={paint,focus,size,home,tour,preset,guide,clear,wake,info:r.info};theme();
  cam.position.set(-20,560,520);ctl.target.set(-45,0,62);size();
  /* 先在背景編譯材質再畫第一張，避免卡住 */
  await r.compileAsync(sc,cam);on=true;wake()}
