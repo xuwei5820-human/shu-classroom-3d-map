@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>世新教室 3D 地圖</title>
+<meta name="claude:search" content="世新大學校園的 3D 教室搜尋地圖。輸入教室代碼（例如 R602、CB101、M303），鏡頭會飛到那一棟並亮起所在樓層，附上怎麼走的提示。也可以點大樓、選樓層瀏覽教室。學生自製、非官方的校園導覽與找教室工具。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--red:#8a1538;--hot:#e8114f;--bg:light-dark(#bfe0ea,#101b2b);--card:light-dark(#fff,#1b2536);--ink:light-dark(#26141a,#f4ecee);--soft:light-dark(#6b555c,#b9abb1);--line:light-dark(#e6d9dd,#36435a);--fill:light-dark(#f8eef1,#293449);--link:light-dark(#8a1538,#ff9db8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0}#stage canvas{display:block;touch-action:none}
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#tags button{position:absolute;left:0;top:0;pointer-events:auto;border:0;border-radius:6px;background:#fff;color:#26141a;font-size:13px;font-weight:700;line-height:1.2;padding:6px 8px;white-space:nowrap;box-shadow:0 2px 6px #0003}
+#tags button b{color:#8a1538;font-weight:900;margin-right:4px}
+#tags button.on{background:var(--hot);color:#fff;font-size:15px;padding:8px 11px;z-index:3}#tags button.on b{color:#fff}
+#tags span{position:absolute;left:0;top:0;color:#26141a;font-size:13px;font-weight:500;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff}
+header{position:fixed;z-index:5;top:0;left:0;right:0;background:var(--red);color:#fff;padding:10px 16px 12px}
+header h1{font-size:17px;line-height:1.2;font-weight:900;margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+header h1 small{font-size:13px;font-weight:400;opacity:.85}
+form{position:relative;margin:0}
+#q{width:100%;height:50px;border:0;border-radius:8px;background:#fff;color:#26141a;font-size:20px;font-weight:700;padding:0 52px 0 14px}
+#q::placeholder{color:#7b666d;font-weight:400;font-size:16px}
+#clear{position:absolute;right:3px;top:3px;width:44px;height:44px;border:0;background:none;color:#6b555c;font-size:22px}
+#list{position:absolute;left:0;right:0;top:54px;margin:0;padding:4px;list-style:none;background:var(--card);color:var(--ink);border-radius:8px;box-shadow:0 10px 30px #0005;max-height:46vh;overflow:auto}
+#list:empty{display:none}
+#list button{display:flex;gap:10px;align-items:baseline;width:100%;min-height:44px;border:0;background:none;text-align:left;padding:8px 10px;border-radius:6px}
+#list button:hover,#list .cur button{background:var(--fill)}
+#list strong{flex:none;min-width:62px}#list em{font-style:normal;flex:1}#list i{font-style:normal;color:var(--soft);font-size:14px;flex:none}
+#list p{margin:0;padding:12px 10px}
+#sheet{position:fixed;z-index:4;left:0;right:0;bottom:0;background:var(--card);border-radius:14px 14px 0 0;box-shadow:0 -6px 24px #0003;max-height:46vh;overflow:auto;padding:14px 16px max(14px,env(safe-area-inset-bottom))}
+#sheet h2{font-size:34px;line-height:1.05;font-weight:900;margin:0}
+#sheet h2.name{font-size:24px;line-height:1.2}
+#sheet h3{font-size:14px;font-weight:500;color:var(--soft);margin:14px 0 6px}
+#sheet p{margin:8px 0 0}
+@media(max-width:899px){#sheet.home{max-height:34vh}}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.fl{flex:none;background:var(--hot);color:#fff;border-radius:8px;padding:7px 12px;font-size:24px;line-height:1.1;font-weight:900}
+.where{font-weight:700}.tip{background:var(--fill);border-radius:8px;padding:9px 12px;font-weight:500}
+.row{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 6px;margin:0 -3px}
+.row button{flex:none}
+.lift button{width:46px;height:46px;border-radius:50%;border:2px solid var(--line);background:var(--fill);font-weight:700;font-size:15px;padding:0}
+.lift button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#fff}
+.chip{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 12px;text-align:left;line-height:1.25}
+.chip b{display:block}.chip small{font-size:13px;color:var(--soft)}
+.chip[aria-current=true]{border-color:var(--hot);box-shadow:inset 0 0 0 1px var(--hot)}
+.rooms{display:flex;flex-wrap:wrap;gap:8px}
+.back{border:0;background:none;color:var(--link);font-weight:700;min-height:44px;padding:0;text-decoration:underline;text-underline-offset:3px}
+.src{font-size:13px;color:var(--soft)}.src a{color:var(--link)}
+#nogl{position:fixed;inset:120px 16px auto;text-align:center}
+@media(min-width:900px){
+ header{right:auto;width:380px;top:16px;left:16px;border-radius:12px;padding:14px 16px 16px}
+ #sheet{right:auto;left:16px;width:380px;bottom:16px;border-radius:12px;max-height:calc(100% - 156px)}
+}
+</style>
+<div id="stage" aria-label="校園 3D 模型，可拖曳旋轉、雙指縮放"></div>
+<div id="tags"></div>
+<p id="nogl" hidden>這台裝置無法顯示 3D，但下方的樓層和走法仍可查詢。</p>
+<header>
+  <h1>世新教室 3D 地圖 <small>學生自製，非官方</small></h1>
+  <form id="f" role="search" autocomplete="off">
+    <input id="q" type="text" enterkeyhint="search" autocapitalize="characters" spellcheck="false" aria-label="輸入教室代碼或系所名稱" placeholder="輸入教室，例如 R602" aria-controls="list">
+    <button id="clear" type="button" aria-label="清除搜尋">×</button>
+    <ul id="list"></ul>
+  </form>
+</header>
+<section id="sheet" aria-live="polite"></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+/* ── 座標：由 OpenStreetMap 圖面換算成公尺，x 向東、z 向南 ── */
+const K=.2767, FR={C:[0,0,K],W:[-302.7,0,K],E:[302.7,0,K],S:[-302.7,182.8,K],Z:[302.7,249.2,K*2]};
+const P=(f,s)=>s.split(' ').map(p=>{const [x,y]=p.split(',').map(Number),[ox,oz,k]=FR[f];return [(x-684.5)*k+ox,(y-467)*k+oz]});
+
+/* ── 大樓。rooms 取自學校官網「大樓樓層資訊」，A~B 代表連號 ── */
+const B=[
+{id:'R',name:'舍我樓教學大樓',n:10,look:'arch',poly:P('C','284,424 414,424 414,415 543,415 543,453 432,453 432,489 284,487'),
+ how:'過了山洞往裡走，八方廣場後面的磚橘色高樓。出電梯左轉是 R 教室區。',tip:'R 和 S 是同一棟：出電梯左邊 R、右邊 S。',
+ rooms:`10:R1001=教室;R1002~R1003=教師研究室
+9:R901=教室;R902=聯合辦公室、原資中心;R903=電腦教室;R908~R909=教研室
+8:R800=法律學院讀書室;R801=實習法庭;R802=法律系專用教室;R803=教學研討室;R804=研究生自修室;R805=法律服務中心;R806=法律系學會;R807=世新法學陳列室
+7:R701=教室;R703=研究生自修室;R704=教室;R705=廣電系學會;R706=中文系學會;R707=英語系學會
+6:R601~R603=教室;R604=經濟系學會;R605=財金系學會;R606=社心系學會;R607=日文系學會
+5:R501~R503=教室;R504=資傳系學會;R505=行管系學會;R506=資管系學會;R507=企管系學會
+4:R401~R403=教室;R404=教師休息室;R405=觀光系學會;R406=師培中心檔案室
+3:R301~R303=教室
+2:R201~R203=教室
+1:R101~R102=階梯教室;R103=無障礙資源中心、哺集乳室;R104=教師休息室、導師資源室`},
+{id:'S',name:'舍我樓研究大樓',n:12,base:2,look:'slot',poly:P('C','414,326 545,328 543,415 414,415'),low:P('C','549,330 597,332 597,346 660,352 658,374 549,370'),
+ how:'和 R 同一棟。出電梯右轉是 S 辦公區，系辦和老師研究室多在這側。',tip:'R 和 S 是同一棟：出電梯左邊 R、右邊 S。',
+ rooms:`12:S1201=舍我紀念館;S1202=辦公室;S1203=會議室;S1204=環型會議廳
+11:S1101=日本語文學系主任辦公室;S1102=中國文學系主任辦公室;S1103~S1118=教師研究室
+10:S1001=副校長辦公室;S1004~S1016=教師研究室
+9:S901=公共事務室及社會資源中心;S902=企劃管考組辦公室;S903~S916=教師研究室
+8:S801=智慧財產暨傳播科技法律研究所、法律學系;S802=法律學院;S803=教師研究室;S804=法律與智慧財產權資料中心;S805~S810=教師研究室;S813=教師研究室;S815=教師研究室
+7:S701=英語學系主任辦公室;S701-2=教師研究室;S702~S716=教師研究室
+6:S601=社會心理學系主任辦公室;S601-1=教師研究室;S601-2=教師研究室;S602=研究生自修室;S603~S616=教師研究室
+5:S501=華語文中心主任辦公室;S501-1=教研室;S501-2=教研室;S502-1=教研室;S502-2=教研室;S503=會議室;S504~S516=教師研究室
+4:S401=聯合辦公室（廣電系、資傳系、圖傳系）;S402=人社院辦公室;S403=人社院院長辦公室;S404=圖傳系主任辦公室;S405=會議室;S406=副校長室
+3:S301=教學研討室;S302=教研室;S303=電腦教室;S304=語言教室;S305=教室;S306~S312=教師研究室
+2:S201=語言教室;S202=教師研究室;S203=語言教室;S204=教師研究室;S205=語言教室;S206=英語能力檢測辦公室;S207=外語中心辦公室;S208~S211=教師研究室
+1:S101=餐廳;S102=醫務室（衛保組，有 AED）;S103=廚房
+-1:=監控室;=機車停車場
+-2:=汽車停車場`},
+{id:'C',name:'傳播大廈',n:6,base:3,look:'plain',poly:P('E','240,470 266,475 280,491 299,494 300,517 318,520 305,602 225,592'),
+ how:'校本部最東邊。穿過學校廣場和操場，操場盡頭那一棟。',tip:'CB 開頭是傳播大廈地下室：CB1 是 B1、CB2 是 B2、CB3 是 B3。',
+ rooms:`6:C601=數媒系主任辦公室;C601-1=教師研究室;C602~C604=教師研究室;C605=數媒系學會;C606~C616=教師研究室;C617~C618=研究生自修室
+5:C501=口傳系主任辦公室;C501-1=教師研究室;C502~C504=教師研究室;C505=會議室;C506~C513=教師研究室;C516=研究生教室;C517=教室
+4:C401=公廣系主任辦公室;C401-1=教師研究室;C402~C404=教師研究室;C405=公廣系學會;C406~C418=教師研究室;C419=教室
+3:C301=新聞系主任辦公室;C301-1=教師研究室;C302~C316=教師研究室;C317=教研室;C319~C320=教室
+2:C201=傳管系主任辦公室;C201-1=新聞傳播學院副院長辦公室;C202=教師研究室;C203=教學研討室;C204=傳管系學會;C205~C206=教研室;C207~C216=教師研究室;C217=教研室;C218=教學研討室;C219=教室
+1:C101=教室;C102=會議室;C103=新聞傳播學院聯合辦公室及院長室;C106=傳播博士學位學程研究室
+-1:CB101=階梯教室;CB103=教室;CB104=教學發展中心器材室;CB105=教室;CB106=器材室;CB107=教師休息室
+-2:CB201~CB203=教室;CB204=教師休息室;CB205~CB206=教室
+-3:CB301=教室;CB302=專業調光教室;CB303~CB305=教室;CB306=直播室;CB307~CB308=教室;CB309=多功能教室`},
+{id:'M',name:'管理學院大樓',n:7,base:2,look:'glass',h:4,poly:P('Z','265.5,473 366,453.7 374.5,492.5 272.5,511'),
+ how:'不在校本部，在木柵路一段 111 號，要走出校園。公車可搭到「復興派出所」或「考試院」站。',tip:'資管系在這裡（M），資傳系在舍我樓。別搞混，兩邊距離不短。',
+ rooms:`7:M701A=教研室;M701~M734=教研室;M736=教室
+6:M601~M617=教研室;M618=教室;M619=觀光系主任室;M620=財金系主任室;M621=經濟系主任室;M622=資管系主任室;M624~M631=教研室;M632=會議室;M633=教室
+5:M501~M510=教研室;M511=管理學院副院長室;M512~M517=教研室;M518=教室;M519=行管系主任室;M520=企管系主任室;M521=管理學院聯合辦公室及院長室;M522~M531=教研室;M532=教室
+4:M401~M402=研究生自修室;M403~M413=教室;M414~M417=教研室
+3:M301~M302=教室;M303~M308=電腦教室;M311=研究生自修室;M312=博士生自修室;M313=教師休息室
+2:M201=國際會議廳;M202=多功能教室;M203=教休室;M204=會客室;M205=教學研討室
+1:M101=大數據中心;M102=監控室（有 AED）;M104=教學研討室;M105=影音播客直播間;=7-ELEVEN;=國際暨兩岸事務處（1.5 樓）
+-1:=機車停車場
+-2:=汽車停車場`},
+{id:'OM',name:'全媒體大樓',n:8,look:'frame',approx:1,poly:P('Z','272,441 300,435.6 306,460 278,465.4'),
+ how:'在管理學院大樓旁邊，不在校本部。',tip:'地圖資料沒有這棟的輪廓，模型位置是示意。',
+ rooms:`8:OM801=動作捕捉虛擬攝影棚
+7:OM701~OM703=世新電臺影音 Studio;OM704=世新電臺直播室
+6:OM601=360 環景投影與光雕投影專區
+5:OM501=錄音與混音控制室;OM502=專業錄音室;OM503=專業編曲室
+4:OM401~OM402=直播串流綠幕棚
+3:OM301=新聞媒體專區
+2:OM201=影音試片室
+1:OM101=直播串流實景棚`},
+{id:'J',name:'新聞大廈',n:5,look:'terra',poly:P('S','436,167 441,122 512,123 521,70 624,80 620,121 592,121 585,188'),
+ how:'在山洞外。面對前校門，左手邊那棟，不用進山洞。',
+ rooms:`5:J501=色彩管理實驗室;J502=數位輸出中心;J503~J504=數位攝影棚;J505=攝影棚器材室
+4:J401~J404=教室;J405=器材室
+3:J301=平面設計教室;J302=教學研討室;J303=教室;J306~J307=教室;J308=流行音樂工作站;J309=教師休息室;J310~J312=教室
+2:J201=教室;J204~J215=教師研究室;J211-1=教師研究室;J216=茶水間;J218=教師休息室;J221=網版印刷實驗室;J222=教室;J223=研究生教室;J224=圖傳系學會
+1:J101=教室;J102=創意多媒體教室;J103=教室;J104=檔案室`},
+{id:'W',name:'世界大廈',n:5,look:'terra',poly:P('S','699,218 791,137 808,148 812,186 832,223 822,235 812,254 780,262'),
+ how:'在山洞外。面對前校門，右手邊那棟，不用進山洞。',
+ rooms:`5:W501=主機房;W502=圖資處辦公室;W503=會議室;W504=圖資處辦公室;W505=系統整合測試區
+4:W401=教室;W402~W404=圖資處辦公室
+3:W301=飛輪教室;W302=休息室
+2:W201=電訪區;W202=民意調查中心;W203=民意調查中心會議室
+1:=高壓機房`},
+{id:'G',name:'通識大樓',n:7,look:'white',poly:P('W','1116,411 1239,343 1261,384 1140,452'),
+ how:'過了山洞，言論廣場旁的白色大樓，後面就是圖書館。',
+ rooms:`7:G701~G702=教室
+6:G601~G602=電腦教室
+5:G501~G503=教室
+4:G401~G403=教室
+3:G301~G303=教室
+2:G201=教學發展中心辦公室;G202A=教學發展中心放映室;G202B=教學發展中心器材室;G203=教學發展中心器材室
+1:G101=檔案室;G102=教學發展中心辦公及器材室;GB101=圓桌影音播客直播間（言論廣場）;=English Corner（言論廣場）;=Japanese Corner（言論廣場）`},
+{id:'L',name:'圖書館',n:6,look:'tile',poly:P('W','1020,229 1136,166 1200,284 1083,346'),low:P('W','1086,346 1205,288 1231,341 1116,407'),lowN:2,
+ how:'過了山洞，在通識大樓後方，外牆是白色磁磚。',
+ rooms:`6:=遊戲區;=KTV;=電影放映區;=漫畫區;=咖啡吧檯區
+5:L501=教室;L502=電腦教室;=中西文參考館藏區;=學位論文
+4:L401~L403=錄音暨剪輯室;L404~L405=教室;L406=電腦教室;=多媒體欣賞區;=舍我講堂
+3:=西文書庫;=中文書庫;=日文書庫;=討論室
+2:=流通服務台;=現期期刊區;=教師指定參考書區;=新書展示區
+1:L101=多功能實景棚`},
+{id:'A',name:'大禮堂',n:6,base:2,h:4.4,look:'fin',poly:P('C','797,393 909,395 908,618 789,616 789,541 773,541 773,460 797,460'),
+ how:'學校廣場東側，有紅色直條的白色大樓，再過去就是操場。',tip:'房號和樓層對不上：A201、A202、A301、A401 都在 3 樓。',
+ rooms:`6:A601=桌球器材室;A602=舞蹈器材室;A603=桌球教室;A604=柔道教室;A605=舞蹈教室;A606=光影互動教室
+5:=體適能中心
+4:=體育館（有 AED）
+3:A201=良彥講堂（多功能教室）;A202=教師休息室;A301=教室;A401=教室;=畢業禮服庫房;=球員休息室;=學生會
+2:A203=會議室
+1:A101=綠幕教學攝影棚;A102=體育室;A103=世新講堂;=學務處課外組（1 樓外圍）
+-1:=學生社團空間
+-2:=體適能教室;=學生社團空間`},
+{id:'V',name:'智能攝製基地',n:1,h:11,look:'metal',poly:P('C','978,566 1204,601 1190,682 964,646'),
+ how:'操場南側的長形棚廠，屋面是咖啡色金屬板。',rooms:`1:=LVS 智能攝製基地;=梳化間`},
+{id:'AD',nocode:1,name:'行政大樓',n:3,base:1,h:4.4,look:'admin',poly:P('W','969,514 1090,430 1127,486 1007,571'),
+ how:'出山洞後左手邊的白色大樓。',
+ rooms:`3:=董事會;=校長室;=秘書室;=稽核室
+2:=教務處;=人事室;=會計室
+1:=總務處;=秘書室文書組;=研究發展處
+-1:=郵局;=商店;=學務處（生輔組、生涯組、軍訓室）`},
+{id:'K',nocode:1,name:'宿舍與翠谷餐廳',n:4,look:'brick',poly:P('W','929,705 1050,635 1074,680 1040,712 1009,801 972,833 915,742'),low:P('W','1129,632 1231,594 1240,632 1139,671'),lowN:4,
+ how:'出山洞後右手邊的紅磚建築。',rooms:`2:=翠谷餐廳;=女生宿舍
+3:=女生宿舍
+4:=女生宿舍
+1:=宿舍管理室（室外有 AED）
+0:=諮商中心;=男生宿舍`}
+];
+const GONE='廣電大樓拆除改建中，B 和 T 開頭的教室目前不能用。課表若寫 B 或 T，請找開課系所確認新教室。';
+const ELSE={U:'U 是世新會館，在新北市深坑，不在校本部。',Y:'Y 是虛擬教室，沒有實體位置。上課地點請問授課老師。',N:'N 是上海專班教室，不在這個校區。',B:GONE,T:GONE};
+/* OpenStreetMap 已畫出隔間的教室 */
+const BOX={R601:'305,450 344,450 344,486 305,486',R602:'344,450 388,450 388,486 344,486',R603:'388,450 431,450 431,488 388,488',R605:'446,433 482,433 482,451 446,451',R607:'446,416 482,416 482,432 446,432'};
+
+const fl=f=>f<0?'B'+-f:f===0?'？':f+'F', byId={}, idx=[];
+for(const b of B){byId[b.id]=b;b.f={};
+ for(const line of b.rooms.split('\n')){const c=line.indexOf(':'),f=+line.slice(0,c);b.f[f]=[];
+  for(const it of line.slice(c+1).split(';')){const e=it.indexOf('='),code=it.slice(0,e),use=it.slice(e+1),m=code.match(/^([A-Z]+)(\d+)~[A-Z]+(\d+)$/);
+   const add=c=>{const r={code:c,use,b,f};b.f[f].push(r);idx.push(r)};
+   if(m)for(let i=+m[2];i<=+m[3];i++)add(m[1]+i);else add(code)}}
+ for(let f=-(b.base||0);f<=b.n;f++)if(f&&!b.f[f])b.f[f]=[];
+ b.cx=b.poly.reduce((s,p)=>s+p[0],0)/b.poly.length;b.cz=b.poly.reduce((s,p)=>s+p[1],0)/b.poly.length;b.h=b.h||3.6}
+
+/* ── 搜尋 ── */
+const norm=s=>s.normalize('NFKC').toUpperCase().replace(/[\s　_]/g,'').replace(/教室$/,m=>m);
+function find(raw){
+ const q=norm(raw);if(!q)return{hits:[]};
+ const s=[];
+ for(const r of idx){const u=norm(r.use);let k=0;
+  if(r.code===q)k=100;else if(r.code&&r.code.startsWith(q))k=60-r.code.length;else if(q.length>1&&u===q)k=50;else if(q.length>1&&u.startsWith(q))k=42;else if(q.length>1&&u.includes(q))k=34;
+  if(k)s.push([k,r])}
+ for(const b of B){if(b.id===q&&!b.nocode)s.push([99,{b}]);else if(q.length>1&&norm(b.name).includes(q))s.push([70,{b}])}
+ s.sort((a,b)=>b[0]-a[0]);
+ const hits=s.map(x=>x[1]);
+ let msg='';
+ if(!s.length||s[0][0]<60&&!hits[0].code?.startsWith(q)){
+  const m=q.match(/^(CB|OM|[A-Z])(\d{0,4})/);
+  if(m){const p=m[1];
+   if(ELSE[p])msg=ELSE[p];
+   else{const b=p==='CB'?byId.C:byId[p];
+    if(b&&m[2].length>2){let f=+m[2].slice(0,-2);if(p==='CB')f=-f;
+     if(b.f[f])hits.unshift({code:p+m[2],use:'官網沒有列出這間',b,f,guess:1});
+     else msg=`${b.name}沒有 ${m[2].slice(0,-2)} 樓。請再確認課表上的代碼。`}}}}
+ return{hits,msg}}
+
+/* ── 3D ── */
+const $=i=>document.getElementById(i), stage=$('stage'),tags=$('tags'),sheet=$('sheet'),still=matchMedia('(prefers-reduced-motion:reduce)');
+let T3=null,sel=null;
+const inP=(x,z,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if(a[1]>z!==b[1]>z&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+const segD=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz)};
+
+function build3D(){
+ THREE.ColorManagement.legacyMode=false;
+ const r=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});
+ r.outputEncoding=THREE.sRGBEncoding;r.setPixelRatio(Math.min(devicePixelRatio,2));r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
+ stage.append(r.domElement);
+ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,5,2600);
+ const hemi=new THREE.HemisphereLight(0xffffff,0xb7a98c,.75),sun=new THREE.DirectionalLight(0xfff1d6,.95);
+ sun.position.set(-260,340,240);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+ Object.assign(sun.shadow.camera,{left:-420,right:420,top:330,bottom:-330,near:50,far:1100});sun.shadow.bias=-.0008;sun.shadow.normalBias=.6;
+ sun.target.position.set(-40,0,70);sc.add(hemi,sun,sun.target);
+ const lam=(c,o)=>new THREE.MeshLambertMaterial({color:c,...o});
+
+ /* 立面：每格代表一個開間、一層樓，依官網照片的配色繪製 */
+ const LOOK={
+  terra:{bay:7,wall:'#b5654c',roof:'#a89c92',d(g,c){g.fillStyle=c.glass;g.fillRect(0,14,128,72);g.fillStyle=c.trim;for(const x of[0,42,84])g.fillRect(x,14,3,72);g.fillRect(0,46,128,2);g.fillStyle=c.dark;g.fillRect(0,0,9,128)},glass:'#5fb0ad',trim:'#d9efec',dark:'#77726f'},
+  arch:{bay:5,wall:'#cf9468',roof:'#b98e6c',d(g,c){g.fillStyle=c.dark;g.beginPath();g.moveTo(22,92);g.lineTo(22,56);g.arc(64,56,42,Math.PI,0);g.lineTo(106,92);g.fill();g.fillStyle=c.glass;g.fillRect(40,50,48,42);g.fillStyle=c.trim;g.fillRect(0,96,128,6);g.fillRect(0,122,128,6)},glass:'#6d6a66',trim:'#e6b98f',dark:'#5b3d2c'},
+  slot:{bay:9,wall:'#cf9a72',roof:'#b98e6c',d(g,c){g.fillStyle=c.dark;g.fillRect(8,26,112,50);g.fillStyle=c.glass;g.fillRect(14,36,46,38);g.fillRect(66,36,48,38);g.fillStyle=c.trim;g.fillRect(0,86,128,8)},glass:'#7f95a0',trim:'#e8c09c',dark:'#6b4a38'},
+  white:{bay:9,wall:'#ecebe6',roof:'#cfcac0',d(g,c){g.fillStyle=c.glass;g.fillRect(8,20,50,62);g.fillStyle=c.trim;g.fillRect(24,20,2,62);g.fillRect(41,20,2,62);g.fillStyle=c.dark;g.fillRect(66,18,56,40);g.fillStyle=c.trim;g.fillRect(66,58,56,26)},glass:'#4aa3b5',trim:'#f8f8f5',dark:'#5a5d5e'},
+  plain:{bay:6,wall:'#dcd9d2',roof:'#c6c1b7',d(g,c){g.fillStyle=c.glass;g.fillRect(24,28,80,56);g.fillStyle=c.trim;g.fillRect(63,28,3,56)},glass:'#94a7ae',trim:'#efece6',dark:'#888'},
+  tile:{bay:8,wall:'#f0eeea',roof:'#d6d1c8',d(g,c){g.fillStyle=c.dark;g.fillRect(0,84,128,3);g.fillStyle=c.glass;g.fillRect(26,34,32,40);g.fillRect(70,34,32,40);g.fillStyle=c.trim;g.fillRect(41,34,2,40);g.fillRect(85,34,2,40)},glass:'#5fa79e',trim:'#fff',dark:'#c9c4bb'},
+  fin:{bay:6,wall:'#f1eee8',roof:'#d9d4ca',d(g,c){g.fillStyle=c.dark;g.fillRect(34,0,34,128);g.fillStyle=c.glass;g.fillRect(38,10,26,46);g.fillRect(38,68,26,46);g.fillStyle=c.red;g.fillRect(100,0,14,128)},glass:'#66757f',trim:'#fff',dark:'#3c4247',red:'#b03a35'},
+  glass:{bay:6,wall:'#8fc4b8',roof:'#c8cdca',d(g,c){g.fillStyle=c.glass;g.fillRect(0,20,128,88);g.fillStyle=c.trim;for(const x of[0,43,86])g.fillRect(x,0,3,128);g.fillRect(0,108,128,6);g.fillStyle=c.dark;g.fillRect(0,12,128,7)},glass:'#5cab9c',trim:'#e3efeb',dark:'#8d9896'},
+  frame:{bay:6,wall:'#d8bd97',roof:'#b9a68b',d(g,c){g.fillStyle=c.dark;g.fillRect(20,18,88,76);g.fillStyle=c.glass;g.fillRect(28,26,72,60);g.fillStyle=c.dark;g.fillRect(0,116,128,12)},glass:'#7d97a3',trim:'#fff',dark:'#54504d'},
+  metal:{bay:12,wall:'#dfe3e4',roof:'#96735c',d(g,c){g.fillStyle=c.red;g.fillRect(0,0,128,60);g.fillStyle=c.dark;g.fillRect(0,60,128,4);g.fillRect(56,84,20,44)},glass:'#7d97a3',trim:'#fff',dark:'#4d5560',red:'#96735c'},
+  admin:{bay:9,wall:'#f3f2ee',roof:'#dad7cf',d(g,c){g.fillStyle=c.dark;g.fillRect(40,0,48,128);g.fillStyle=c.glass;g.fillRect(43,0,20,120);g.fillRect(66,0,19,120)},glass:'#5e9c86',trim:'#fff',dark:'#e0ddd4'},
+  brick:{bay:5,wall:'#a8583f',roof:'#9c8a7c',d(g,c){g.fillStyle=c.trim;g.fillRect(0,100,128,8);g.fillStyle=c.dark;g.fillRect(26,24,76,66);g.fillStyle=c.glass;g.fillRect(32,30,64,54)},glass:'#7c8b8a',trim:'#cbb8a6',dark:'#5a3a2e'}
+ };
+ const tex=(L,night)=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const p=night?{glass:'#ffc56b',trim:'#000',dark:'#000',red:'#000'}:L;g.fillStyle=night?'#000':L.wall;g.fillRect(0,0,128,128);L.d(g,p);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;t.encoding=THREE.sRGBEncoding;return t};
+ const wallMats=[];
+ for(const L of Object.values(LOOK)){L.mw=lam(0xffffff,{map:tex(L),emissiveMap:tex(L,1),emissive:0});L.mr=lam(L.roof);wallMats.push(L.mw)}
+ const HOT=new THREE.MeshLambertMaterial({color:0xe8114f,emissive:0xe8114f,emissiveIntensity:.35}),
+  HOTX=new THREE.MeshBasicMaterial({color:0xe8114f,depthTest:false,transparent:true,opacity:1}),
+  HOTS=new THREE.MeshLambertMaterial({color:0xff7d9f,emissive:0xe8114f,emissiveIntensity:.2,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide}),
+  GHOST=new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:.2,depthWrite:false}),
+  ROOM=new THREE.MeshBasicMaterial({color:0xe8114f,transparent:true});
+
+ const walls=(poly,h,bay)=>{let a=0;poly.forEach((p,i)=>{const q=poly[(i+1)%poly.length];a+=p[0]*q[1]-q[0]*p[1]});const pts=a>0?[...poly].reverse():poly,v=[],u=[];
+  pts.forEach((p,i)=>{const q=pts[(i+1)%pts.length],n=Math.max(1,Math.round(Math.hypot(q[0]-p[0],q[1]-p[1])/bay));
+   v.push(p[0],0,p[1],q[0],0,q[1],q[0],h,q[1],p[0],0,p[1],q[0],h,q[1],p[0],h,p[1]);u.push(0,0,n,0,n,1,0,0,n,1,0,1)});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.computeVertexNormals();return g};
+ const flat=(poly,y=0)=>{const s=new THREE.Shape(poly.map(p=>new THREE.Vector2(p[0],-p[1])));const g=new THREE.ShapeGeometry(s);g.rotateX(-Math.PI/2);g.translate(0,y,0);return g};
+ const put=(g,m,y=0,o)=>{const e=new THREE.Mesh(g,m);e.position.y=y;Object.assign(e,o);sc.add(e);return e};
+
+ const pick=[],crane=[];
+ for(const b of B){const L=LOOK[b.look];b.m={};
+  const one=(poly,f,y)=>{const w=put(walls(poly,b.h,L.bay),L.mw,y,{castShadow:true,receiveShadow:true}),c=put(flat(poly,b.h),L.mr,y,{castShadow:true,receiveShadow:true});
+   for(const e of[w,c]){e.userData={b,f,mat:e.material};(b.m[f]=b.m[f]||[]).push(e);if(f>0)pick.push(e)}};
+  for(let f=1;f<=b.n;f++)one(b.poly,f,(f-1)*b.h);
+  if(b.low)for(let f=1;f<=(b.lowN||1);f++)one(b.low,f,(f-1)*b.h);
+  for(let f=1;f<=(b.base||0);f++){one(b.poly,-f,-f*b.h);b.m[-f].forEach(e=>{e.visible=false;e.castShadow=false})}
+  b.top=b.n*b.h}
+ /* 屋頂與特徵 */
+ const deco=(b,g,m,x,y,z)=>{const e=put(g,m,y,{castShadow:true});e.position.x=x;e.position.z=z;e.userData={b,f:b.n+1,mat:m};(b.m[99]=b.m[99]||[]).push(e);return e};
+ const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+ {const s=byId.S,[cx,cz]=P('C','413,352')[0];deco(s,new THREE.CylinderGeometry(5.5,5.5,s.top+5,28),lam(0xd9a57e),cx,(s.top+5)/2,cz);
+  for(let y=7;y<s.top;y+=7.2)deco(s,new THREE.CylinderGeometry(5.65,5.65,.5,28),lam(0xf0d2b6),cx,y,cz);
+  deco(s,box(16,4,10),lam(0xc58e68),s.cx,s.top+2,s.cz);
+  const r=byId.R;deco(r,box(12,3.4,8),lam(0xc58e68),P('C','350,455')[0][0],r.top+1.7,P('C','350,455')[0][1]);
+  const a=byId.A;deco(a,box(22,5,44),lam(0xe3e4e2),a.cx+2,a.top+2.5,a.cz);
+  const w=byId.W,c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.fillStyle='#f3f0ea';g.fillRect(0,0,512,96);g.fillStyle='#a8322c';g.font='900 64px "Noto Sans TC","Noto Sans CJK TC",sans-serif';g.textAlign='center';g.fillText('世 界 大 廈',256,72);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const p1=P('S','702,220')[0],p2=P('S','778,261')[0],sg=deco(w,new THREE.PlaneGeometry(20,3.8),lam(0xffffff,{map:t,side:THREE.DoubleSide}),(p1[0]+p2[0])/2,w.top+2.3,(p1[1]+p2[1])/2);sg.rotation.y=-Math.atan2(p2[1]-p1[1],p2[0]-p1[0]);
+  const o=byId.OM,q=o.poly;const bn=deco(o,new THREE.PlaneGeometry(9,20),lam(0x1583a8,{side:THREE.DoubleSide}),(q[2][0]+q[3][0])/2,16,(q[2][1]+q[3][1])/2+.4);bn.rotation.y=-Math.atan2(q[2][1]-q[3][1],q[2][0]-q[3][0])}
+
+ /* 地面、道路、河 */
+ const land=[P('C','0,157 78,136 183,310 280,293 337,340 400,300 455,275 578,275 632,330 740,375 757,348 870,352 938,358 957,395 1000,412 1037,381 1200,405 1364,440 1429,478 1469,545 1469,585 1489,617 1112,740 970,665 942,682 890,667 845,627 745,627 638,548 480,539 386,555 320,650 278,812 187,812 186,630 0,697 -57,745 -54,775 -124,845 -186,745 -169,712 -229,700 -164,628 -106,560 -163,463 -29,372 -104,265 -57,175'),
+  P('S','405,187 437,82 523,45 628,72 628,175 695,215 793,130 813,142 825,195 927,258 925,290 895,326 780,285 600,220 440,180'),P('Z','258,440 362,425 382,492 270,518')];
+ const river=P('S','-60,425 0,412 250,365 430,330 560,330 640,352 740,365 830,420 880,520 930,620 993,830 1000,1010 900,1010 830,760 800,610 760,545 700,495 640,475 520,480 400,487 240,530 0,590 -60,600');
+ const roads=[[P('S','-60,355 0,350 150,325 330,295 420,240 520,235 640,258 760,285 860,335 930,420 985,610 1080,740 1160,880').concat(P('Z','0,580 190,545 390,500 560,475 740,440')),14],
+  [P('C','560,54 600,250 640,320 700,335 800,315 870,325 1000,348 1200,375 1344,410 1434,475 1494,560 1519,680 1564,880').concat(P('Z','640,340 660,455')),8],
+  [P('C','672,765 770,645 870,655 970,690 1060,730 1090,775').concat(P('Z','400,160 435,250 455,330 468,488')),7],
+  [P('W','868,695 930,640 1105,515 1140,490'),7],[P('S','635,245 668,212'),7]];
+ const tunnel=P('S','668,212').concat(P('W','868,695'));
+ const plaza=[P('C','45,485 100,470 180,390 210,375 238,373 284,424 284,487 263,503 262,527 135,537 118,557 70,557 24,575 10,560 10,525'),P('C','545,420 700,420 770,470 770,560 700,545 640,520 545,515')];
+ const court=P('C','939,422 1007,424 1003,552 935,549'),site=[P('C','159,545 277,545 277,632 266,643 227,642 227,602 159,602'),P('C','213,648 268,651 256,664 246,742 208,738')];
+ const flats=[...land,...plaza,court,river,...B.map(b=>b.poly)];
+ const hills=[[-343,6,34,55,65],[-276,-10,22,45,60],[-276,75,22,36,32],[-68,72,24,45,38],[-193,123,22,60,45],[-174,186,14,40,45],[-109,-82,14,40,25],[-282,-93,20,60,40]];
+ const hill=(x,z)=>{let h=0;for(const[a,b,k,rx,rz]of hills)h+=k*Math.exp(-(((x-a)/rx)**2)-(((z-b)/rz)**2));if(h<.4)return 0;let d=1e9;
+  for(const p of flats){if(inP(x,z,p))return 0;for(let i=0;i<p.length;i++)d=Math.min(d,segD(x,z,p[i],p[(i+1)%p.length]))}
+  for(const[p,w]of roads)for(let i=1;i<p.length;i++)d=Math.min(d,segD(x,z,p[i-1],p[i])-w/2);
+  const t=Math.max(0,Math.min(1,(d-3)/34));return h*t*t*(3-2*t)};
+ const X0=-470,X1=370,Z0=-150,Z1=370,GX=168,GZ=104,g0=new THREE.PlaneGeometry(X1-X0,Z1-Z0,GX,GZ);g0.rotateX(-Math.PI/2);g0.translate((X0+X1)/2,0,(Z0+Z1)/2);
+ const pos=g0.attributes.position,col=[],HH=[],cLand=new THREE.Color('#d9d3bd'),cWood=new THREE.Color('#5f9150'),tmp=new THREE.Color();
+ for(let i=0;i<pos.count;i++){const h=hill(pos.getX(i),pos.getZ(i));HH.push(h);pos.setY(i,h);tmp.copy(cLand).lerp(cWood,Math.min(1,h/2.5));col.push(tmp.r,tmp.g,tmp.b)}
+ g0.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g0.computeVertexNormals();
+ put(flat([[-2600,-2600],[-2600,2600],[2600,2600],[2600,-2600]]),lam(0xd9d3bd),-.6);
+ const ground=put(g0,lam(0xffffff,{vertexColors:true}),0,{receiveShadow:true});
+ const over=(p,c,y)=>put(flat(p),lam(c),y,{receiveShadow:true});
+ land.forEach(p=>over(p,0xf0e8cf,.25));over(river,0x5aaec4,.3);plaza.forEach(p=>over(p,0xcf9f86,.5));over(court,0x4a9c86,.5);
+ const ribbon=(p,w,c,y)=>{const L=[],R=[];p.forEach((q,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l*w/2,nz=(b[0]-a[0])/l*w/2;L.push([q[0]+nx,q[1]+nz]);R.push([q[0]-nx,q[1]-nz])});
+  const v=[];for(let i=1;i<p.length;i++){const a=L[i-1],b=R[i-1],c2=R[i],d=L[i];v.push(a[0],0,a[1],c2[0],0,c2[1],b[0],0,b[1],a[0],0,a[1],d[0],0,d[1],c2[0],0,c2[1])}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(v.map((_,i)=>i%3===1?1:0),3));put(g,lam(c,{side:THREE.DoubleSide}),y,{receiveShadow:true})};
+ roads.forEach(([p,w],i)=>ribbon(p,w,0xfaf8f3,.7+i*.05));
+ {const a=[];for(let i=0;i<=1;i++)a.push(new THREE.Vector3(tunnel[i][0],2,tunnel[i][1]));const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(a),new THREE.LineDashedMaterial({color:0xffffff,dashSize:5,gapSize:4,depthTest:false,transparent:true}));l.computeLineDistances();l.renderOrder=4;sc.add(l);
+  tunnel.forEach((p,i)=>{const e=put(box(3,7,12),lam(0x9b8f86),3.5,{castShadow:true});e.position.x=p[0];e.position.z=p[1];e.rotation.y=-Math.atan2(tunnel[1][1]-tunnel[0][1],tunnel[1][0]-tunnel[0][0]);const k=put(box(3.2,5,7),lam(0x2f2a2a),2.5);k.position.x=p[0];k.position.z=p[1];k.rotation.y=e.rotation.y})}
+ /* 操場 */
+ {const c=P('C','1165,505')[0],oval=(w,h)=>{const s=new THREE.Shape(),r=h/2,a=w/2-r;s.moveTo(-a,-r);s.lineTo(a,-r);s.absarc(a,0,r,-Math.PI/2,Math.PI/2);s.lineTo(-a,r);s.absarc(-a,0,r,Math.PI/2,Math.PI*1.5);return s};
+  const add=(g,c0,y)=>{g.rotateX(-Math.PI/2);g.rotateY(-.158);const e=put(g,lam(c0),y,{receiveShadow:true});e.position.x=c[0];e.position.z=c[1]};
+  add(new THREE.ShapeGeometry(oval(87,44),20),0xb4533f,.45);add(new THREE.ShapeGeometry(oval(75,32),20),0x4d9a62,.6);add(new THREE.PlaneGeometry(46,26),0x3f8a7a,.75)}
+ /* 工地 */
+ site.forEach((p,k)=>{over(p,0xa98a63,.6);const w=put(walls(p,2.4,4),lam(0xf2b21b,{side:THREE.DoubleSide}),0,{castShadow:true});w.userData={site:1};pick.push(w)});
+ {const [x,z]=P('C','215,585')[0];for(let i=-1;i<2;i++)for(let j=0;j<2;j++){const e=put(box(1,9,1),lam(0x9c9891),4.5,{castShadow:true});e.position.x=x+i*8+4;e.position.z=z-6+j*9}
+  const s=put(box(20,.7,12),lam(0xb6b1a8),7,{castShadow:true});s.position.x=x+4;s.position.z=z-1.5;const y=lam(0xf2b21b),m=put(box(1.4,34,1.4),y,17,{castShadow:true}),j=put(box(1.2,1.2,30),y,34,{castShadow:true});m.position.x=x-9;m.position.z=z+4;j.position.x=x-9;j.position.z=z+12;crane.push(m,j)}
+ /* 樹 */
+ {const cand=[];let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let i=0;i<pos.count;i++)if(HH[i]>1.8&&rnd()<.42)cand.push([pos.getX(i)+rnd()*4-2,HH[i],pos.getZ(i)+rnd()*4-2,2.6+rnd()*2.2]);
+  for(const p of P('C','554,443 586,443 625,441 665,441 574,492 608,493 648,491 669,491'))cand.push([p[0],1,p[1],2.4]);
+  const m=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),lam(0xffffff,{flatShading:true}),cand.length),o=new THREE.Object3D(),cc=new THREE.Color();
+  cand.forEach(([x,y,z,s],i)=>{o.position.set(x,y+s*.7,z);o.scale.set(s,s*1.15,s);o.rotation.y=i;o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,cc.setHSL(.29+rnd()*.04,.36,.2+rnd()*.1))});
+  m.castShadow=true;m.receiveShadow=true;sc.add(m)}
+
+ const ctl=new THREE.OrbitControls(cam,r.domElement);
+ Object.assign(ctl,{enableDamping:!still.matches,dampingFactor:.09,minDistance:55,maxDistance:1100,maxPolarAngle:1.4,screenSpacePanning:false});
+ ctl.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
+
+ /* 標籤 */
+ const lab=[];
+ const tag=(html,x,y,z,pr,fn)=>{const e=document.createElement(fn?'button':'span');e.innerHTML=html;if(fn)e.onclick=fn;tags.append(e);const o={e,v:new THREE.Vector3(x,y,z),pr};lab.push(o);return o};
+ const pin=tag('',0,0,0,-1,()=>{});pin.e.className='on';pin.off=true;
+ for(const b of B)b.tag=tag((b.nocode?'':`<b>${b.id}</b>`)+b.name,b.cx,b.top+7,b.cz,{R:0,C:1,M:2,A:3,J:4,G:5,S:6,L:7,W:8}[b.id]??10,()=>showB(b));
+ {const p=P('C','215,585')[0];tag('廣電大樓改建中',p[0],20,p[1],9,()=>showMsg('廣電大樓',GONE))}
+ for(const[s,f,c]of[['前校門','S','655,240'],['山洞','S','790,120'],['八方廣場','C','170,500'],['學校廣場','C','650,470'],['操場','C','1165,505']]){const p=P(f,c)[0];tag(s,p[0],s==='山洞'?24:4,p[1],20)}
+
+ let W=1,H=1,ox=0,oy=0,until=0,fly=null,raf=0;
+ const v=new THREE.Vector3();
+ const drawTags=()=>{const used=[];
+  for(const l of [...lab].sort((a,b)=>a.pr-b.pr)){v.copy(l.v).project(cam);const x=(v.x+1)*W/2,y=(1-v.y)*H/2,w=l.w||(l.w=l.e.offsetWidth),h=l.hh||(l.hh=l.e.offsetHeight);
+   const bx=[x-w/2,y-h,x+w/2,y],hd=innerWidth<900?104:0;
+   const hide=l.off||v.z>1||x<0||x>W||y<hd||y>H||l!==pin&&used.some(u=>bx[0]<u[2]+3&&bx[2]>u[0]-3&&bx[1]<u[3]+3&&bx[3]>u[1]-3);
+   l.e.style.visibility=hide?'hidden':'visible';if(!hide){used.push(bx);l.e.style.transform=`translate(${Math.round(bx[0])}px,${Math.round(bx[1])}px)`}}};
+ const frame=now=>{raf=0;
+  if(fly){const t=Math.min(1,(now-fly.t)/fly.d),k=t<.5?4*t**3:1-((2-2*t)**3)/2;ctl.target.lerpVectors(fly.a,fly.b,k);cam.position.lerpVectors(fly.c,fly.e,k);if(t>=1)fly=null;until=now+300}
+  ctl.update();r.render(sc,cam);drawTags();if(fly||now<until)wake(0)};
+ const wake=(ms=900)=>{until=Math.max(until,performance.now()+ms);if(!raf)raf=requestAnimationFrame(frame)};
+ ctl.addEventListener('change',()=>wake(500));ctl.addEventListener('start',()=>{fly=null;wake()});
+ const size=()=>{W=innerWidth;H=innerHeight;const big=W>=900,sh=sheet.offsetHeight;ox=big?-200:0;oy=big?0:(sh-104)/2;r.setSize(W,H);cam.aspect=W/H;cam.setViewOffset(W,H,ox,oy,W,H);cam.updateProjectionMatrix();wake(100)};
+ const go=(x,y,z,dist,az,pol)=>{const b=new THREE.Vector3(x,y,z),e=new THREE.Vector3().setFromSphericalCoords(dist,pol,az).add(b);
+  fly={t:performance.now(),d:still.matches?1:1300,a:ctl.target.clone(),b,c:cam.position.clone(),e};wake()};
+ const wide=()=>{const k=Math.max(1,1.15/Math.min(1.6,innerWidth/(innerHeight*.62)));return k};
+ const home=()=>innerWidth<900?go(-75,0,25,1010,-1.05,.7):go(-20,0,95,760,.2,.84);
+ const paint=()=>{for(const b of B)for(const k in b.m)for(const e of b.m[k]){const f=+k;e.renderOrder=0;
+   if(!sel||sel.b!==b||sel.f==null){e.material=e.userData.mat;e.visible=f>0;continue}
+   const s=sel.f;
+   if(f===s){e.visible=true;const bx=BOX[sel.code];e.material=s<0?HOTX:bx?HOTS:HOT;if(s<0)e.renderOrder=5}
+   else if(f<0)e.visible=false;
+   else{e.visible=true;e.material=f>s?GHOST:e.userData.mat}}
+  if(T3.box){sc.remove(T3.box);T3.box.geometry.dispose();T3.box=null}
+  crane.forEach(e=>e.visible=!sel);pin.off=true;for(const b of B)b.tag.off=false;
+  if(sel&&sel.f!=null){const b=sel.b,y=sel.f>0?(sel.f-1)*b.h:sel.f*b.h;let x=b.cx,z=b.cz;const low=b.low&&/^S10[123]$/.test(sel.code||'');
+   if(BOX[sel.code]){const p=P('C',BOX[sel.code]),s=new THREE.Shape(p.map(q=>new THREE.Vector2(q[0],-q[1]))),g=new THREE.ExtrudeGeometry(s,{depth:b.h-.6,bevelEnabled:false});g.rotateX(-Math.PI/2);T3.box=put(g,ROOM,y+.3,{renderOrder:6});x=(p[0][0]+p[2][0])/2;z=(p[0][1]+p[2][1])/2}
+   else if(low){x=b.low.reduce((s,p)=>s+p[0],0)/6;z=b.low.reduce((s,p)=>s+p[1],0)/6}
+   pin.e.textContent=(sel.code||b.name)+' · '+fl(sel.f);pin.v.set(x,y+b.h+1.5,z);pin.w=pin.hh=0;pin.off=false;b.tag.off=true;
+  }
+  r.shadowMap.needsUpdate=true;wake()};
+ const focus=()=>{if(!sel)return home();const b=sel.b,y=sel.f==null?b.top*.45:sel.f>0?(sel.f-.5)*b.h:sel.f*b.h*.6;
+  go(b.cx,y,b.cz,(sel.f==null?200:165)*Math.max(1,wide()*.9),b.id==='M'||b.id==='OM'?.25:b.id==='J'?.1:b.id==='G'||b.id==='AD'?.75:b.id==='L'?.9:b.id==='S'?2.45:-.45,sel.f<0?.85:1.05)};
+ /* 點選大樓 */
+ let dn=null;const ray=new THREE.Raycaster();
+ r.domElement.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY,performance.now()];$('q').blur()});
+ r.domElement.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>7||performance.now()-dn[2]>500)return;
+  ray.setFromCamera({x:e.clientX/W*2-1,y:1-e.clientY/H*2},cam);const h=ray.intersectObjects([...pick,ground])[0];
+  if(h&&h.object.userData.site)showMsg('廣電大樓',GONE);else if(h&&h.object.userData.b)showB(h.object.userData.b)});
+ const theme=()=>{const a=document.documentElement.dataset.theme,d=a?a==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+  const c=new THREE.Color(d?'#16253b':'#bfe0ea');sc.background=c;sc.fog=new THREE.Fog(c,1000,2300);
+  hemi.intensity=d?.34:.75;hemi.color.set(d?0x9fb8e8:0xffffff);sun.intensity=d?.28:.95;sun.color.set(d?0xb9ccff:0xfff1d6);wallMats.forEach(m=>{m.emissive.set(d?0xffffff:0);m.emissiveIntensity=d?.75:0});wake()};
+ new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+ addEventListener('resize',size);const ro=new ResizeObserver(size);ro.observe(sheet);
+ document.fonts?.ready.then(()=>{lab.forEach(l=>l.w=l.hh=0);wake()});
+ T3={paint,focus,size,home};theme();
+ cam.position.set(-20,560,520);ctl.target.set(-45,0,62);size()}
+
+/* ── 面板 ── */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const SRC='<p class="src">教室資料：<a href="https://www.shu.edu.tw/SHU-Building.aspx" target="_blank" rel="noopener">世新大學官網樓層表</a>（2026 年 12 月 22 日查詢）。平面輪廓與位置：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>。部分走法參考 Dcard 學生整理。樓高、地形和外牆細節是示意。傳播大廈官網放的是通識大樓的照片，所以外觀待補。</p>';
+const lift=(b,f)=>`<h3>選樓層</h3><div class="row lift">${Object.keys(b.f).map(Number).filter(x=>x).sort((x,y)=>y-x).map(x=>`<button type="button" data-f="${x}" aria-pressed="${x===f}">${fl(x)}</button>`).join('')}</div>`;
+const chips=(rs,c)=>`<div class="rooms">${rs.map(r=>`<button type="button" class="chip" data-r="${idx.indexOf(r)}" aria-current="${!!c&&r.code===c}">${r.code?`<b>${esc(r.code)}</b>`:''}<small>${esc(r.use)}</small></button>`).join('')}</div>`;
+const allBtn='<button type="button" class="back" data-home>看整個校園</button>';
+function draw(html){sheet.innerHTML=html;sheet.classList.toggle('home',!sel);{const a=sheet.querySelector('.lift [aria-pressed=true]');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.clientWidth/2}sheet.scrollTop=0;$('list').innerHTML='';if(T3){T3.size();T3.paint();T3.focus()}}
+function hash(h){try{history.replaceState(null,'',h?'#'+h:location.pathname+location.search)}catch{}}
+function showR(r){sel=r;const b=r.b,same=b.f[r.f]||[];hash(r.code||b.id);
+ draw(`<div class="top"><div><h2 class="${r.code?'':'name'}">${esc(r.code||r.use)}</h2><p class="where">${b.name}${r.code?'，'+esc(r.use):''}</p></div>${r.f?`<div class="fl">${fl(r.f)}</div>`:''}</div>
+ ${r.guess?'<p class="tip">官網樓層表沒有這間。樓層是依號碼推測的，請再確認。</p>':''}<p>${b.how}</p>${b.tip?`<p class="tip">${b.tip}</p>`:''}
+ ${BOX[r.code]?'<p>紅色方塊就是這間的位置。</p>':r.f?'<p>亮起的是所在樓層，這層的隔間位置還沒有資料。</p>':'<p>官網沒有寫在哪一樓。</p>'}
+ ${lift(b,r.f)}${same.length?`<h3>同一層</h3>${chips(same,r.code)}`:''}${allBtn}`)}
+function showB(b){sel={b};hash(b.id);draw(`<h2 class="name">${b.nocode?'':b.id+'　'}${b.name}</h2><p>${b.how}</p>${b.tip?`<p class="tip">${b.tip}</p>`:''}${lift(b)}${b.f[0]?`<h3>官網未標樓層</h3>${chips(b.f[0])}`:''}${allBtn}`)}
+function showF(b,f){sel={b,f,code:''};draw(`<div class="top"><h2 class="name">${b.nocode?'':b.id+'　'}${b.name}</h2><div class="fl">${fl(f)}</div></div>${lift(b,f)}<h3>這一層</h3>${b.f[f].length?chips(b.f[f]):'<p>官網沒有列出這層的教室。</p>'}${allBtn}`)}
+function showMsg(t,m){sel=null;draw(`<h2 class="name">${esc(t)}</h2><p class="tip">${esc(m)}</p>${allBtn}`)}
+function showHome(){sel=null;hash('');draw(`<h2 class="name">找哪一間教室？</h2><p>輸入課表上的代碼，會直接帶你到那一棟、那一層。</p><h3>試試看</h3><div class="row">${['R602','CB101','M303','J401','A301'].map(c=>`<button type="button" class="chip" data-r="${idx.findIndex(r=>r.code===c)}"><b>${c}</b></button>`).join('')}</div>
+ <h3>依代碼看大樓</h3><div class="rooms">${B.map(b=>`<button type="button" class="chip" data-b="${b.id}"><b>${b.nocode?'':b.id+' '}${b.name}</b></button>`).join('')}</div>${SRC}`)}
+sheet.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.r)pickR(idx[d.r]);else if(d.b)showB(byId[d.b]);else if(d.f)showF(sel.b,+d.f);else if('home'in d){$('q').value='';showHome()}});
+
+/* ── 搜尋欄 ── */
+const q=$('q'),list=$('list');let hits=[],cur=0;
+function pickR(r){if(r.f==null)return showB(r.b);q.value=r.code||r.use;showR(r)}
+function suggest(){const f=find(q.value);hits=f.hits.slice(0,8);cur=0;
+ list.innerHTML=hits.map((r,i)=>`<li class="${i?'':'cur'}"><button type="button" data-i="${i}"><strong>${esc(r.f==null?(r.b.nocode?'大樓':r.b.id):r.code||r.b.name)}</strong><em>${esc(r.f==null?r.b.name:r.use)}</em><i>${r.f==null?'整棟':(r.code?r.b.name+' ':'')+fl(r.f)}</i></button></li>`).join('')||(norm(q.value)?`<li><p>${esc(f.msg||'找不到「'+q.value.trim()+'」。請確認代碼，例如 R602，或改搜系所名稱。')}</p></li>`:'')}
+q.addEventListener('input',suggest);q.addEventListener('focus',()=>{q.select();if(q.value)suggest()});
+q.addEventListener('keydown',e=>{if(e.key==='Escape')list.innerHTML='';if((e.key==='ArrowDown'||e.key==='ArrowUp')&&hits.length){e.preventDefault();cur=(cur+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;[...list.children].forEach((l,i)=>l.classList.toggle('cur',i===cur))}});
+list.addEventListener('click',e=>{const t=e.target.closest('button');if(t){pickR(hits[t.dataset.i]);q.blur()}});
+$('f').addEventListener('submit',e=>{e.preventDefault();const f=find(q.value);if(hits[cur]&&list.children.length)pickR(hits[cur]);else if(f.hits[0])pickR(f.hits[0]);else if(norm(q.value)){showMsg(q.value.trim(),f.msg||'找不到這間。請確認代碼，例如 R602，或改搜系所名稱。')}else return;q.blur()});
+$('clear').addEventListener('click',()=>{q.value='';list.innerHTML='';showHome();q.focus()});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('header'))list.innerHTML=''});
+addEventListener('claude:export',e=>e.detail.setRows('#list',idx.map(r=>({教室:r.code,用途:r.use,大樓:r.b.name,樓層:fl(r.f)}))));
+
+function open(h){const c=norm(decodeURIComponent(h||''));if(!c)return showHome();const r=idx.find(r=>r.code===c);if(r)return pickR(r);if(byId[c])return showB(byId[c]);const f=find(c);if(f.hits[0]?.guess)return pickR(f.hits[0]);showHome()}
+try{if(!self.THREE)throw 0;build3D()}catch(e){console.error(e);T3=null;$('nogl').hidden=false}
+addEventListener('hashchange',()=>open(location.hash.slice(1)));
+const hot=self.claude?.hot;
+hot?.snapshot?.(()=>({q:q.value,h:sel?(sel.code||sel.b.id):''}));
+const start=d=>{open(location.hash.slice(1)||d?.h);if(d?.q)q.value=d.q};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
