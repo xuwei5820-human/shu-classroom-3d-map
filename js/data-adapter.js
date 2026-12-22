@@ -5,7 +5,7 @@ const shift=(p,o)=>p.map(([x,z])=>[x+o.x,z+o.z]);
 
 /* 目前每棟只支援單一層高，取 floorHeights 的第一個。 */
 function building(d,id,name,o,rooms,src,BOX){
- const b={id,name,n:d.floorCount,base:d.basementCount,h:src.floorHeights[0],look:d.look,nocode:d.codeHidden,how:d.directions,tip:d.tip,poly:shift(d.footprint,o),f:{},rooms:[],features:{}};
+ const b={id,name,n:d.floorCount,base:d.basementCount,h:src.floorHeights[0],y0:d.baseHeight??0,look:d.look,nocode:d.codeHidden,how:d.directions,tip:d.tip,poly:shift(d.footprint,o),f:{},rooms:[],features:{}};
  if(d.annex){b.low=shift(d.annex.footprint,o);b.lowN=d.annex.floorCount}
  for(const[k,v]of Object.entries(d.features||{}))b.features[k]=Array.isArray(v[0])?shift(v,o):shift([v],o)[0];
  for(const r of rooms){const f=r.floor??0,x={code:r.roomCode??'',use:r.use,b,f};(b.f[f]=b.f[f]||[]).push(x);b.rooms.push(x);

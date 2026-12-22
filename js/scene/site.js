@@ -17,10 +17,18 @@ export function buildSite(B,{land,river,roads,alley,wall,sideGate,tunnel,plazas,
  const X0=-470,X1=370,Z0=-150,Z1=370,GX=168,GZ=104,g0=new THREE.PlaneGeometry(X1-X0,Z1-Z0,GX,GZ);g0.rotateX(-Math.PI/2);g0.translate((X0+X1)/2,0,(Z0+Z1)/2);
  const pos=g0.attributes.position,col=[],HH=[],cLand=new THREE.Color('#a9a592'),cWood=new THREE.Color('#5b6847'),tmp=new THREE.Color();
  for(let i=0;i<pos.count;i++){const h=hill(pos.getX(i),pos.getZ(i));HH.push(h);pos.setY(i,h);tmp.copy(cLand).lerp(cWood,Math.min(1,h/2.5));col.push(tmp.r,tmp.g,tmp.b)}
- {const ix=g0.index.array,keep=[];for(let i=0;i<ix.length;i+=3){const t=[ix[i],ix[i+1],ix[i+2]],x=t.reduce((s,k)=>s+pos.getX(k),0)/3,z=t.reduce((s,k)=>s+pos.getZ(k),0)/3;if(segD(x,z,...tunnel)<4.6&&Math.min(...t.map(k=>HH[k]))<7.2)continue;keep.push(...t)}g0.setIndex(keep)}
+ /* 整排都是平地的格子合併成一長條，省三角形 */
+ const level=[];
+ {const ix=g0.index.array,keep=[],cut=t=>{const x=t.reduce((s,k)=>s+pos.getX(k),0)/3,z=t.reduce((s,k)=>s+pos.getZ(k),0)/3;return segD(x,z,...tunnel)<4.6&&Math.min(...t.map(k=>HH[k]))<7.2};
+  let run=null;const end=()=>{if(run)level.push(run);run=null};
+  for(let i=0;i<ix.length;i+=6){const T=[[...ix.slice(i,i+3)],[...ix.slice(i+3,i+6)]],q=T.flat();if(i%(GX*6)===0)end();
+   if(q.every(k=>!HH[k])&&!T.some(cut)){const x=q.map(k=>pos.getX(k)),z=q.map(k=>pos.getZ(k));if(!run)run=[Math.min(...x),Math.min(...z),0,Math.max(...z)];run[2]=Math.max(...x);continue}
+   end();for(const t of T)if(!cut(t))keep.push(...t)}
+  end();g0.setIndex(keep)}
  g0.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g0.computeVertexNormals();
  put(flat([[-2600,-2600],[-2600,2600],[2600,2600],[2600,-2600]]),std(0xa9a592),-.6);
  const ground=put(g0,std(0xffffff,{vertexColors:true}),0,{receiveShadow:true});
+ {const v=level.flatMap(([a,b,c,d])=>[a,0,b,a,0,d,c,0,d,a,0,b,c,0,d,c,0,b]),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(v.map((_,i)=>i%3===1?1:0),3));put(g,std(0xa9a592),0,{receiveShadow:true})}
  const over=(p,c,y)=>put(flat(p),c.isMaterial?c:std(c),y,{receiveShadow:true});
  land.forEach(p=>over(p,campus,.25));over(river,0x6f8587,.3);plazas.forEach(p=>over(p,paving,.5));over(court,0x5f8474,.5);
  const ribbon=(p,w,c,y)=>{const L=[],R=[];p.forEach((q,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l*w/2,nz=(b[0]-a[0])/l*w/2;L.push([q[0]+nx,q[1]+nz]);R.push([q[0]-nx,q[1]-nz])});
@@ -65,7 +73,7 @@ export function buildSite(B,{land,river,roads,alley,wall,sideGate,tunnel,plazas,
   many(new THREE.CylinderGeometry(.06,.09,3.6,8),std(0x2f3133),lamps,p=>o.position.set(p[0],2.3,p[1]));
   many(new THREE.BoxGeometry(1.2,.06,.06),std(0x2f3133),[...lamps,...lamps],(p,i)=>{o.position.set(p[0],3.9,p[1]);o.rotation.y=i<lamps.length?0:Math.PI/2});
   many(new THREE.SphereGeometry(.24,14,10),std(0xd9d6cc,{roughness:.35}),globes,p=>o.position.set(p[0],4.15,p[1]))}
- return{ground,route,hill,trail,path}}
+ return{ground,route,hill,trail,path,asphalt,bounds:[X0,X1,Z0,Z1]}}
 
 /* 三種樹型：樹幹加上散布在樹冠外圍的葉簇，合併後以 InstancedMesh 繪製。 */
 export function plantTrees(sc,list,rnd,near=([x,,z])=>Math.hypot(x+75,z+16)<100){
@@ -77,10 +85,10 @@ export function plantTrees(sc,list,rnd,near=([x,,z])=>Math.hypot(x+75,z+16)<100)
    e.set((rnd()-.5)*2.2,rnd()*6.28,(rnd()-.5)*2.2);
    for(const[q,m]of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){v.set(q*s,m*s,0).applyEuler(e);P.push(x+v.x,y+v.y,z+v.z);const l=Math.hypot(x+v.x*.5,y-y0+v.y*.5+.25,z+v.z*.5)||1;N.push((x+v.x*.5)/l,(y-y0+v.y*.5+.25)/l,(z+v.z*.5)/l);C.push(sh,sh,sh);U.push((q+1)/2*.92,.08+(m+1)/2*.92)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));return g};
- const kinds=[[.8,.55,1.45],[.6,.75,1.6],[.95,.5,1.4]];
+ const made=[],kinds=[[.8,.55,1.45],[.6,.75,1.6],[.95,.5,1.4]];
  for(const hi of[0,1])kinds.forEach((q,k)=>{const L=list.filter((t,i)=>i%3===k&&near(t)===!!hi),m=L.length&&new THREE.InstancedMesh(shape(q,hi?70:22),mat,L.length);if(!m)return;
   L.forEach(([x,y,z,s],i)=>{const w=s*(.85+rnd()*.35);o.position.set(x,y,z);o.scale.set(w*1.15,w*(1+rnd()*.3),w*1.15);o.rotation.y=rnd()*6.28;o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,cc.set(tones[Math.floor(rnd()*3)]).multiplyScalar(.85+rnd()*.3))});
-  m.castShadow=m.receiveShadow=true;sc.add(m)})}
+  m.castShadow=m.receiveShadow=true;sc.add(m);made.push(m)});return made}
 
 /* 樹籬和矮灌木：葉簇圍成的橢圓，list=[[x,y,z,大小,顏色]] */
 export function plantBushes(sc,list,rnd){

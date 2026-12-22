@@ -1,5 +1,6 @@
 import {archHole} from '../scene/batch.js';
 import {bays,inset} from '../scene/massing.js';
+import {plantBushes} from '../scene/site.js';
 
 /* 舍我樓以外 11 棟的外觀。依官網各棟配圖和維基共享照片肉眼核對後重建。
    尺寸從畫面比例估計；照片沒拍到的面沿用同棟的窗型，標「推估」。
@@ -135,13 +136,34 @@ export const HALLS={
   k.ring('shade',b.poly,out,H-.1,H-.1,[0,-1]);k.ring('brownM',out,out,H-.1,H+.3,[1,0]);k.ring('brownM',out,rim,H+.3,k.top,[1,.8]);k.flat('brownM',rim,k.top);
   for(const w of k.faces(rim))w.box('shade',0,w.L,k.top,k.top+.15,-.1,.15)},
 
- /* 宿舍與翠谷餐廳：紅磚夾淺色直窗、每層深色樓板線；路旁有紅頂電梯塔和天橋。塔的位置是推估 */
- K(k){const{b}=k,T=k.top;
-  for(const[poly,n]of[[b.poly,b.n],[b.low,b.lowN]]){const F=k.vol(poly,1,n);
-   for(const w of F){for(let f=1;f<=n;f++){const v=k.y(f);punched(w,'brick',v,k.h,{bay:3.1,wide:1.45,a:.35,c:3.3,d:.35,cols:2,rows:3,rev:'pale',fr:'pale',g:'g_dark'})}for(let f=2;f<=n+1;f++)w.box('dark',0,w.L,k.y(f)-.14,k.y(f)+.1,-.5,0)}
-   k.roof('brick',poly,k.y(n+1),1);k.tank(F[0],8,5,k.y(n+1));k.acs(F[0],13,4,k.y(n+1),4)}
-  const E=k.faces(b.poly)[1],L=E.plan(9.4,13.6,-8.2,-4),H=T+2.2;k.lift(L,H,'brick',3.3);
-  const q=inset(L,-.7),m=inset(L,2);k.ring('roofred',q,q,H,H+.25,[1,0]);k.flat('roofred',q,H,-1);k.ring('roofred',q,m,H+.25,H+1.7,[1,1]);
-  const y=k.y(4);E.box('green',10,13,y+2.5,y+2.75,-4,0);E.box('dark',10.2,12.8,y-.3,y,-4,0);for(const u of[10.2,12.75])for(let w=-4;w<0;w+=1.3)E.box('green',u,u+.06,y,y+2.5,w,w+.08);
-  for(const u of[10.2,12.8])E.quad('green',[[u,y,-4],[u,y,0],[u,y+1.1,0],[u,y+1.1,-4]],[u<11?-1:1,0,0])}
+ /* 校本部宿舍：紅磚夾淺色直窗、每層深色樓板線。右棟（女生宿舍）蓋在高處，正面有加蓋樓梯、電梯塔和綠色玻璃走廊。
+    電梯塔位置取自 OSM；樓梯兩段加中間平台、各處高度依街景和官網照片比例估計；平台旁的諮商中心門窗是推估 */
+ K(k){const{b}=k,T=k.top,G=k.y0,skin=(F,n,v0)=>{for(const w of F){for(let f=0;f<n;f++)punched(w,'brick',v0+f*k.h,k.h,{bay:3.1,wide:1.45,a:.35,c:3.3,d:.35,cols:2,rows:3,rev:'pale',fr:'pale',g:'g_dark'});for(let f=0;f<=n;f++)if(f||v0)w.box('dark',0,w.L,v0+f*k.h-.14,v0+f*k.h+.1,-.5,0)}};
+  const F=k.vol(b.poly,1,b.n),N=F[0],A=k.faces(b.low),H2=b.lowN*k.h;skin(F,b.n,G);skin(A,b.lowN,0);
+  k.roof('brick',b.poly,T,1);k.tank(N,8,5,T);k.acs(N,13,4,T,4);k.roof('brick',b.low,H2,1);k.tank(A[0],8,5,H2);k.acs(A[0],13,4,H2,4);
+  /* 高出馬路的基座，平台那一層有門窗 */
+  for(const w of F)if(w!==N)w.rect('conc',0,w.L,0,G,0);const M=G/2;N.rect('conc',0,N.L,0,M,0);N.row('conc',0,N.L,M,G,[[12.8,14.4],[15.2,17],[18,19.8],[20.8,22.6]],M+.1,M+2.4,{g:'g_dark',fr:'pale',rev:'shade'});
+  /* 電梯塔和塔旁的矮屋 */
+  const E=N.plan(2.6,5.8,-6.2,-2.9),H=G+4.4;k.lift(E,H,'brick',H/5);
+  const q=inset(E,-.6),m=inset(E,1.55);k.ring('roofred',q,q,H,H+.22,[1,0]);k.flat('roofred',q,H,-1);k.ring('roofred',q,m,H+.22,H+1.1,[1,1]);
+  N.box('brick',-.8,2.6,0,2.7,-5.8,-3.2,true);N.rect('g_deep',-.2,2,.9,2.2,-5.83);
+  /* 綠色玻璃天橋，接到沿著正面的走廊 */
+  const g=24,pane=(u0,u1,w)=>{N.rect('g_teal',u0,u1,G,G+2.3,w);for(const[u]of[...bays(u0,u1,1.7),[u1-.1]])N.rect('green',u,u+.1,G,G+2.3,w-.03);N.rect('green',u0,u1,G+.95,G+1.05,w-.03)};
+  N.box('dark',2.9,g,G-.35,G,-1.3,0);N.box('green',2.7,g+.2,G+2.3,G+2.55,-1.5,0);N.box('dark',2.9,5.5,G-.35,G,-2.9,-1.3);N.box('green',2.7,5.7,G+2.3,G+2.55,-2.9,-1.5);pane(5.5,g,-1.28);
+  for(const[u,n]of[[2.9,-1],[5.5,1]])N.quad('g_teal',[[u,G,-2.9],[u,G,-1.28],[u,G+2.3,-1.28],[u,G+2.3,-2.9]],[n,0,0]);
+  /* 加蓋樓梯：[起點, 終點, 起點高, 終點高] */
+  const a=-3.8,c=-1.6,R=2.75,run=[[6.6,12.4,0,M],[12.4,17.2,M,M],[17.2,23.4,M,G],[23.4,27,G,G]];
+  for(const[u0,u1,v0,v1]of run){const s=(v0a,v0b,v1a,v1b,p,w,n)=>N.quad(p,[[u0,v0a,w],[u1,v1a,w],[u1,v1b,w],[u0,v0b,w]],[0,0,n]),top=(p,d,w0,w1,n)=>N.quad(p,[[u0,v0+d,w0],[u1,v1+d,w0],[u1,v1+d,w1],[u0,v0+d,w1]],[0,n,0]);
+   const n=Math.round((v1-v0)/.17);if(n)for(let i=0;i<n;i++){const x=u0+(u1-u0)*i/n,y=u0+(u1-u0)*(i+1)/n,v=v0+(v1-v0)*i/n,z=v+(v1-v0)/n;N.quad('ash',[[x,v,a],[x,v,c],[x,z,c],[x,z,a]],[-1,0,0]);N.quad('pale',[[x,z,a],[y,z,a],[y,z,c],[x,z,c]],[0,1,0])}else top('pale',.02,a,c,1);
+   for(const[w,o]of[[a,1],[c,-1]]){s(v0-.32,v0+.2,v1-.32,v1+.2,'pale',w-.02*o,o);s(v0+1,v0+1.08,v1+1,v1+1.08,'umber',w-.02*o,o)}top('shade',-.32,a,c,-1);
+   for(let x=u0;x<u1;x+=.4){const v=v0+(v1-v0)*(x-u0)/(u1-u0);N.rect('umber',x,x+.05,v+.1,v+1,a-.02)}
+   for(const[x]of bays(u0,u1,2.4)){const v=v0+(v1-v0)*(x-u0)/(u1-u0);for(const w of[a,c-.14])N.box('ash',x,x+.14,Math.max(0,v-1),v+R,w,w+.14,true)}
+   top('umber',R+.16,a-.45,c+.2,1);top('shade',R,a-.45,c+.2,-1);for(const[w,o]of[[a-.45,1],[c+.2,-1]])s(v0+R-.05,v0+R+.18,v1+R-.05,v1+R+.18,'umber',w,o)}
+  N.box('conc',23.4,27,G-.32,G+.02,c,0);
+  N.box('white',13.2,15.4,M+1,M+1.9,a-.1,a-.05);
+  /* 樓梯下的植栽和路邊樹籬 */
+  let seed=31;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,L=[],put=(u,v,w,r,t)=>{const[x,,z]=N.at(u,0,w);L.push([x,v,z,r,t])};
+  for(let u=8;u<36;u+=.95)put(u,.35,-5.4,.55,'#5a7040');
+  for(let u=10;u<37;u+=1.5){const h=u<12.4?2:u<17?3:u<23?4.6:5.6;for(let v=.7;v<h;v+=1.5)put(u+rnd()*.6,v,u<27?-3.1+rnd()*.5:-1.4-rnd(),.9+rnd()*.25,rnd()<.5?'#4c6138':'#55683f')}
+  plantBushes(k.root,L,rnd)}
 };

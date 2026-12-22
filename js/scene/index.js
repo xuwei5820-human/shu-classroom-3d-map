@@ -8,24 +8,27 @@ import {createLabels} from './labels.js';
 import {buildShewo} from '../buildings/shewo.js';
 import {buildGate} from '../buildings/gate.js';
 import {buildStudio} from '../buildings/studio.js';
+import {buildCommGate} from '../buildings/commgate.js';
 import {buildTown} from '../buildings/town.js';
+import {buildStreet,rise} from '../buildings/street.js';
+import {buildSurround} from '../buildings/surround.js';
 
 /* 每棟從最好認的那一面看：0 是南面，往東為正（弧度） */
-const AZ={J:.15,W:-.6,AD:.1,G:-.1,L:-.55,A:-1.2,C:1.15,M:.5,OM:2.1,V:2.75,K:-2.2,S:2.45};
+const AZ={J:.15,W:-.6,AD:.1,G:-.1,L:-.55,A:-1.2,C:1.15,M:.5,OM:2.1,V:2.75,K:-2.45,S:2.45};
 
 /* 組裝校園場景，負責按需重繪、鏡頭移動、選取樣式和點選。 */
 export function build3D(data,app,ui){
  const {B,BOX,GONE}=data,el=document.getElementById('stage'),sheet=document.getElementById('sheet'),still=matchMedia('(prefers-reduced-motion:reduce)');
  const stage=createStage(el,still),{r,sc,cam,hemi,sun,ctl,put,shadowAt}=stage;
  const mats=createMaterials(r),{ROOM}=mats;
- const pick=[],halls=buildMassing(data,mats,stage,pick),{ground:terrain,route,hill,trail,path}=buildSite(B,data.site,stage,pick);
- const shewo=buildShewo(data,stage,mats,pick),gate=buildGate(data.site.tunnel,stage),walk={...gate.presets,...buildStudio(data.site.construction,stage,pick).presets,alley:{eye:[255,235,310],look:[138,0,163],fov:38,air:true},
+ const pick=[],halls=buildMassing(data,mats,stage,pick),{ground:terrain,route,hill,trail,path,asphalt,bounds}=buildSite(B,data.site,stage,pick);
+ const shewo=buildShewo(data,stage,mats,pick),gate=buildGate(data.site.tunnel,stage),comm=buildCommGate(data.site,stage,mats),walk={...gate.presets,...comm.presets,...buildStudio(data.site.construction,stage,pick).presets,shops:{eye:[203.4,3.4,3.4],look:[191.5,5.6,-17],fov:54},xinyuan:{eye:[237.5,4.6,-20.5],look:[233.5,10.2,-44],fov:66},hilife:{eye:[79,3.4,-32],look:[66,4.4,-42],fov:60},alley:{eye:[255,235,310],look:[138,0,163],fov:38,air:true},
   /* 小門到管院，站在路上看（位置和方向對應街景） */
   a1:{eye:[147.5,2.6,86],look:[136.5,3.2,69.5],fov:48},a2:{eye:[143.6,2.6,80.4],look:[160,5,112],fov:48},a3:{eye:[181.5,2.6,194.5],look:[150,6.5,203.5],fov:48},a4:{eye:[119.6,2.6,219.8],look:[141,6.5,256],fov:48},a5:{eye:[141.4,2.8,253.6],look:[127.5,6.2,252.6],fov:56}};
  const {lab,pin,drawTags}=createLabels(data,cam,document.getElementById('tags'),ui);
 
- /* 遠看不到的細節（窗框、欄杆、樹籬）：離中心 420 公尺外不畫 */
- const fine=[[shewo.origin.x,shewo.origin.z,shewo.fine]],lod=()=>{for(const[x,z,L]of fine){const v=Math.hypot(cam.position.x-x,cam.position.y,cam.position.z-z)<420;for(const e of L)e.visible=v}};
+ /* 遠看不到的細節（窗框、欄杆、樹籬）：離中心太遠就不畫，預設 420 公尺。鏡頭越低，遠處越容易被擋住，所以周邊房屋的距離跟著縮短 */
+ const fine=[[shewo.origin.x,shewo.origin.z,shewo.fine],[214,24,comm.fine]],lod=()=>{for(const[x,z,L,far=420,from=0,low=.4]of fine){const v=Math.hypot(cam.position.x-x,cam.position.y,cam.position.z-z),k=far<=420?ground?.55:1:ground?low:Math.min(1,.4+cam.position.y/840),on=v<far*k&&v>=from*k;for(const e of L)e.visible=on}};
  let W=1,H=1,ox=0,oy=0,until=0,fly=null,raf=0;
  const frame=now=>{raf=0;
   if(fly){const t=Math.min(1,(now-fly.t)/fly.d),k=t<.5?4*t**3:1-((2-2*t)**3)/2;ctl.target.lerpVectors(fly.a,fly.b,k);cam.position.lerpVectors(fly.c,fly.e,k);if(t>=1)fly=null;until=now+300}
@@ -45,7 +48,7 @@ export function build3D(data,app,ui){
   if(roomBox){sc.remove(roomBox);roomBox.geometry.dispose();roomBox=null}
   for(const m of[shewo,halls])m.select(app.sel,!!(app.sel&&BOX[app.sel.code]));
   pin.off=true;for(const b of B)b.tag.off=false;
-  if(app.sel&&app.sel.f!=null){const b=app.sel.b,y=app.sel.f>0?(app.sel.f-1)*b.h:app.sel.f*b.h;let x=b.cx,z=b.cz;const low=b.low&&/^S10[123]$/.test(app.sel.code||'');
+  if(app.sel&&app.sel.f!=null){const b=app.sel.b,y=b.y0+(app.sel.f>0?(app.sel.f-1)*b.h:app.sel.f*b.h);let x=b.cx,z=b.cz;const low=b.low&&/^S10[123]$/.test(app.sel.code||'');
    if(BOX[app.sel.code]){const p=BOX[app.sel.code],s=new THREE.Shape(p.map(q=>new THREE.Vector2(q[0],-q[1]))),g=new THREE.ExtrudeGeometry(s,{depth:b.h-.6,bevelEnabled:false});g.rotateX(-Math.PI/2);roomBox=put(g,ROOM,y+.3,{renderOrder:6});x=(p[0][0]+p[2][0])/2;z=(p[0][1]+p[2][1])/2}
    else if(low){x=b.low.reduce((s,p)=>s+p[0],0)/6;z=b.low.reduce((s,p)=>s+p[1],0)/6}
    pin.e.textContent=(app.sel.code||b.name)+' · '+fl(app.sel.f);pin.v.set(x,y+b.h+1.5,z);pin.w=pin.hh=0;pin.off=false;b.tag.off=true;
@@ -60,7 +63,7 @@ export function build3D(data,app,ui){
  const focus=()=>{lens(38);const s=app.sel,b=s&&s.b;shadowAt(...(b?[b.detail?shewo.origin.x:b.cx,b.detail?shewo.origin.z:b.cz,b.detail?72:95]:[-40,70,420]));
   if(!s)return home();
   if(b.detail&&!(s.f<0)&&!/^S10[123]$/.test(s.code||''))return preset(s.f?'cutaway':'overview');
-  const y=s.f==null?b.top*.45:s.f>0?(s.f-.5)*b.h:s.f*b.h*.6;
+  const y=s.f==null?b.top*.45:s.f>0?b.y0+(s.f-.5)*b.h:s.f*b.h*.6;
   go(b.cx,y,b.cz,(s.f==null?200:165)*Math.max(1,wide()*.9),AZ[b.id]??-.45,s.f<0?.85:1.05)};
  /* 點選大樓 */
  let dn=null;const ray=new THREE.Raycaster();
@@ -74,7 +77,8 @@ export function build3D(data,app,ui){
  new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
  addEventListener('resize',size);const ro=new ResizeObserver(size);ro.observe(sheet);
  document.fonts?.ready.then(()=>{lab.forEach(l=>l.w=l.hh=0);wake()});
- /* 周邊房屋不影響查教室，晚一點再載入；失敗也不影響其他功能 */
- fetch(new URL('../../data/town.json',import.meta.url)).then(q=>q.json()).then(t=>{fine.push([150,160,buildTown(t,data.site,stage,mats,hill).fine]);r.shadowMap.needsUpdate=true;wake()}).catch(e=>console.error(e));
+ /* 周邊房屋不影響查教室，晚一點再載入；失敗也不影響其他功能。先近後遠 */
+ const later=(f,build)=>fetch(new URL('../../data/'+f,import.meta.url)).then(q=>q.json()).then(t=>{fine.push(...build(t));r.shadowMap.needsUpdate=true;wake()}).catch(e=>console.error(e));
+ later('town.json',t=>[[150,160,buildTown(t,data.site,stage,mats,(x,z)=>Math.max(hill(x,z),rise(x,z))).fine]]).then(()=>later('street.json',t=>buildStreet(t,data.site,stage,mats).fine)).then(()=>later('surround.json',t=>buildSurround(t,stage,mats,hill,bounds,asphalt).fine));
  app.view={paint,focus,size,home,preset,info:r.info};theme();
  cam.position.set(-20,560,520);ctl.target.set(-45,0,62);size()}

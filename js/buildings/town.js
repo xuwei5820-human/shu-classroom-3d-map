@@ -43,7 +43,7 @@ export function buildTown(town,site,{sc},{halls:M},hill){
  root.position.y=.25;sc.add(root);
  /* 從小路上看得到的牆：離路 30 公尺內，而且朝著路 */
  const way=site.alley.points,seen=w=>{const[x,,z]=w.at(w.L/2,0);return way.some((q,i)=>{if(!i)return false;for(let t=0;t<=1;t+=.25){const a=way[i-1],X=a[0]+(q[0]-a[0])*t-x,Z=a[1]+(q[1]-a[1])*t-z;if(Math.hypot(X,Z)<30&&X*w.nx+Z*w.nz>1)return true}return false})};
- for(const b of town.buildings){const y=Math.min(...b.p.map(q=>hill(...q)));(b.near?near:far)(b.near?N:R,b,y,seen)}
+ for(const b of town.buildings){if(b.own)continue;const y=Math.min(...b.p.map(q=>hill(...q)));(b.near?near:far)(b.near?N:R,b,y,seen)}
  /* 管院側門前：沿巷子的擋土花台、階梯、坡道扶手 */
  const lane=N.faces([[125.6,238.1],[126.9,237.3],[135.7,252.3],[134.3,253.1]]);
  /* 小門外窄巷右側的舊水泥牆 */

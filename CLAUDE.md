@@ -11,6 +11,9 @@ GitHub：https://github.com/xuwei5820-human/shu-classroom-3d-map（公開）
 - 步驟 1～5 已完成（舍我樓外觀、山洞口、廣電大樓工地、周邊）。剩步驟 6：使用者用自己的手機實測。
 - 其他 11 棟的外觀也已重做，在 `js/buildings/halls.js`；共用構件和色號在 `js/scene/massing.js`。
 - 校園外的房屋在 `js/buildings/town.js` 和 `data/town.json`。只有 `near` 的照街景做，其他是推估。
+- 校園外 700 公尺內的其他房屋、道路、河和山坡在 `js/buildings/surround.js`。資料 `data/surround.json` 由 `tools/build-surround.py` 產生，不要手改。
+- 試院路兩側的店面、萊爾富和校外的新苑宿舍在 `js/buildings/street.js`，資料在 `data/street.json`。店名只放使用者確認還在的，倒掉或不確定的招牌留白。
+- 傳播學院大門（兩道鐵門、字牌牆、圍牆）在 `js/buildings/commgate.js`，照 2025 年 4 月街景做。
 - 舍我樓在 `js/buildings/shewo.js`，山洞口在 `gate.js`，廣電大樓工地在 `studio.js`，量體尺寸在 `data/buildings/shewo.json` 的 `model`。
 - 程式在 `js/`，資料在 `data/`。要用本機伺服器開，不能直接雙擊 `index.html`。
 - 改搜尋或資料後要跑 `node tests/search.mjs`。

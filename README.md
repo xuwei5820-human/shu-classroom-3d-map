@@ -23,12 +23,15 @@ python -m http.server 8000 --bind 127.0.0.1
 - 可以從山洞口一路看到舍我樓：山洞口、山洞裡、出山洞、廣電大樓工地、言論廣場、舍我樓中庭
 - 舍我樓、山洞口和廣電大樓工地的外觀照實拍照片、影片和街景重做，可以拿手機對照眼前的大樓；其他 11 棟照官網和維基共享的照片重做，沒拍到的面是推估
 - 可以看從校內小門走到管理學院的路（要刷學生證），一步一步站在路上看，並連到 Google 街景看實景
+- 可以站在傳播學院大門（試院路）看傳播大廈，鐵門、字牌牆、水池和圍牆照街景重做
+- 可以看傳播大廈門外的店面、萊爾富和新苑宿舍，外觀照 2025 年街景目測
+- 校園外 700 公尺內的房屋、道路、景美溪、橋和山坡都有，可以對照附近的街道
 - 查 B 或 T 開頭的教室，會提醒廣電大樓改建中
 - 只有 R601、R602、R603 標得出確切位置，其他教室只標到樓層
 
 ## 待確認
 
-- 圖書館外側樓梯、大禮堂一樓門廳、宿舍電梯塔的實際方位
+- 圖書館外側樓梯、大禮堂一樓門廳的實際方位
 - R605、R607 的位置（地圖上的隔間和實景不符）
 - 舍我樓北面的樣子（找不到照片，目前沿用南面的窗型）
 - 舍我樓「出電梯左邊 R、右邊 S」是不是每層都一樣
@@ -43,7 +46,9 @@ python -m http.server 8000 --bind 127.0.0.1
 
 - `data/buildings/shewo.json`：舍我樓（R、S）的輪廓、樓層和教室
 - `data/campus.json`：其他大樓、道路和地形
-- `data/town.json`：校園外的房屋和樹
+- `data/town.json`：緊鄰校園的房屋和樹
+- `data/street.json`：試院路兩側的店面。換店名改 `t`，拿掉 `t` 招牌就會留白
+- `data/surround.json`：校園外 700 公尺內的房屋、道路、河和山坡。由 `tools/build-surround.py` 產生，不要手改
 - `js/buildings/halls.js`：其他大樓的外觀；配色在 `js/scene/massing.js` 的 `PAL`
 
 每間教室是 `rooms` 裡的一筆，例如 `{"roomCode":"J405","floor":4,"use":"器材室","anchor":null,"confidence":"floor-only"}`。地下樓層用負數。不知道確切位置時，`anchor` 填 `null`。
@@ -54,7 +59,8 @@ python -m http.server 8000 --bind 127.0.0.1
 
 - 教室與樓層：[世新大學大樓樓層資訊](https://www.shu.edu.tw/SHU-Building.aspx)，2026 年 12 月 22 日查詢
 - 建築輪廓與位置：© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，採 ODbL 授權
+- 周邊山坡：[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（Mapzen）。SRTM、GMTED2010 由美國地質調查局（USGS）提供，ETOPO1 由美國國家海洋暨大氣總署（NOAA）提供
 - 部分走法：[Dcard 學生整理的教室地圖](https://www.dcard.tw/f/shu/p/256647315)、[新生大小事](https://www.dcard.tw/f/shu/p/253092578)
 - 3D 繪圖：[three.js](https://threejs.org/)，採 MIT 授權
 
-樓高和山坡是示意，不是實測。大樓外觀照圖重建，尺寸是從畫面比例估的，照片沒拍到的面是推估。
+樓高和山坡是示意，不是實測。大樓外觀照圖重建，尺寸是從畫面比例估的，照片沒拍到的面是推估。周邊房屋的輪廓是真的，外觀是推估；地圖上沒寫樓層的，取附近大小相近房屋的中位數。
