@@ -5,13 +5,41 @@
 <title>世新教室 3D 地圖（懸浮島原型）</title>
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/tomacco/amazing-glass@3115241891281a5066f14a6ecfaefa9a2b7603fd/dist/amazing-glass.css">
 <link rel="stylesheet" href="app.css">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}
+</script>
+<!-- 需要的檔案一開始就同時下載，不要一個等一個 -->
+<link rel="preload" as="fetch" href="../data/campus.json" crossorigin>
+<link rel="preload" as="fetch" href="../data/buildings/shewo.json" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/controls/OrbitControls.js">
+<link rel="modulepreload" href="../js/data-adapter.js">
+<link rel="modulepreload" href="../js/search.js">
+<link rel="modulepreload" href="ui.js">
+<link rel="modulepreload" href="scene.js">
+<link rel="modulepreload" href="../js/scene/batch.js">
+<link rel="modulepreload" href="../js/scene/kit.js">
+<link rel="modulepreload" href="../js/scene/labels.js">
+<link rel="modulepreload" href="../js/scene/massing.js">
+<link rel="modulepreload" href="../js/scene/materials.js">
+<link rel="modulepreload" href="../js/scene/site.js">
+<link rel="modulepreload" href="../js/scene/stage.js">
+<link rel="modulepreload" href="../js/scene/textures.js">
+<link rel="modulepreload" href="../js/buildings/commgate.js">
+<link rel="modulepreload" href="../js/buildings/gate.js">
+<link rel="modulepreload" href="../js/buildings/halls.js">
+<link rel="modulepreload" href="../js/buildings/northwall.js">
+<link rel="modulepreload" href="../js/buildings/shewo.js">
+<link rel="modulepreload" href="../js/buildings/street.js">
+<link rel="modulepreload" href="../js/buildings/studio.js">
+<link rel="modulepreload" href="../js/buildings/surround.js">
+<link rel="modulepreload" href="../js/buildings/town.js">
 </head>
 <body>
 <div id="stage" aria-label="校園 3D 模型，可拖曳旋轉、雙指縮放"></div>
 <div id="tags"></div>
+<p id="wait" role="status">3D 地圖載入中，可以先搜尋</p>
 <p id="nogl" hidden>這台裝置無法顯示 3D，但仍可查樓層和走法。</p>
 
 <main id="island" data-mode="center">
@@ -31,9 +59,7 @@
 <aside id="side" aria-label="大樓清單" inert></aside>
 <p id="credit">學生自製，非官方　© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 貢獻者</p>
 
-<script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}
-</script>
+
 <script type="module" src="main.js"></script>
 </body>
 </html>

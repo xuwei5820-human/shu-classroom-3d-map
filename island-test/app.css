@@ -2,7 +2,7 @@
 :root{color-scheme:light dark;--red:#8a1538;--hot:#e8114f;--ink:light-dark(#1d1216,#fff);--soft:light-dark(#4a3a40,#d5dbe6);--line:light-dark(#0002,#fff3);--fill:light-dark(#ffffff8c,#ffffff1f);--sheet:light-dark(#f7f2f3e6,#141c2ae6);--link:light-dark(#8a1538,#ffb3c8);--ease:cubic-bezier(.3,1.25,.5,1)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;overflow:hidden;color:var(--ink);background:light-dark(#a3adb4,#16253b);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;color:var(--ink);background:light-dark(#a3adb4,#16253b);font:16px/1.5 system-ui,"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 h2,h3,p{margin:0}
@@ -44,9 +44,8 @@ h2,h3,p{margin:0}
 #card .ask{font-weight:700;font-size:17px;margin-top:12px}
 .x{position:absolute;right:-6px;top:-6px;width:48px;height:48px;border:0;background:none;font-size:26px;line-height:1}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.two button,.from button,.go{min-height:50px;border:1px solid var(--line);border-radius:25px;background:var(--fill);font-weight:700;padding:0 12px}
+.two button,.go{min-height:50px;border:1px solid var(--line);border-radius:25px;background:var(--fill);font-weight:700;padding:0 12px}
 .two .go,.go{background:var(--red);border-color:var(--red);color:#fff}
-.from{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .link{border:0;background:none;color:var(--link);font-weight:700;min-height:48px;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
 .now{display:block;width:100%;min-height:48px;border:0;background:none;text-align:left;padding:0 46px 0 6px;line-height:1.35}
 .now b{display:block;font-size:18px}.now span{font-size:15px;color:var(--soft)}
@@ -73,6 +72,6 @@ body.side #side{transform:none;visibility:visible;transition:transform .35s cubi
 
 #credit{position:fixed;z-index:3;left:12px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:12px;line-height:1.4;padding:3px 10px;border-radius:12px;color:var(--ink);background:light-dark(#ffffffc2,#101a2bb3)}
 #credit a{color:inherit}
-#nogl{position:fixed;inset:70% 24px auto;text-align:center}
+#nogl,#wait{position:fixed;inset:62% 64px auto;text-align:center}
 @media(min-width:900px){#island[data-mode=card]{top:24px}#side{width:380px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

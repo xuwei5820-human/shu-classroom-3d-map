@@ -1,15 +1,17 @@
 import {fl} from '../js/data-adapter.js';
 import {norm} from '../js/search.js';
-import {routeTo,locate,offCampus} from './route.js';
+
+/* 步道資料要用到才載入，不拖慢開頁 */
+const paths=()=>import('./route.js');
 
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const story=f=>f>0?`${f} 樓`:f<0?`地下 ${-f} 樓`:'';
 const metres=v=>v<1000?`${Math.max(10,Math.round(v/10)*10)} 公尺`:`${(v/1000).toFixed(1)} 公里`;
 
-export function createUI({B,byId,idx,BOX,site},find,app){
+export function createUI({B,byId,idx,BOX},find,app){
 const isle=$('island'),inner=$('inner'),form=$('f'),q=$('q'),list=$('list'),pill=$('pill'),card=$('card'),side=$('side'),tab=$('tab'),veil=$('veil');
-let hits=[],cur=0,goal=null,job=null,timer=0;
+let hits=[],cur=0,goal=null,job=null,timer=0,shown=null;
 
 /* ── 懸浮島：center 置中、typing 打字、card 卡片、pill 膠囊 ── */
 function settle(){const r=isle.getBoundingClientRect(),m=isle.dataset.mode;app.cover=r;
@@ -29,7 +31,7 @@ const scene=()=>{app.view?.clear();app.view?.paint();app.view?.focus()};
 const put=(html,m='card')=>{card.innerHTML=html;mode(m,card)};
 const X='<button type="button" class="x" data-do="home" aria-label="關閉，重新搜尋">×</button>';
 
-function halt(){job?.stop();job=null}
+function halt(){job?.stop?.();job=shown=null}
 function home(focus){halt();goal=null;app.sel=null;setHash('');q.value='';list.innerHTML='';$('clear').hidden=true;mode('center',form);scene();if(focus)q.focus()}
 /* 手指碰地圖：收鍵盤；還沒選教室時把對話框縮成膠囊，讓出畫面 */
 function touchMap(){q.blur();shut();if(!goal&&!form.hidden){list.innerHTML='';mode('pill',pill)}}
@@ -41,28 +43,37 @@ function ask(r){halt();goal=r;app.sel=r.f==null?{b:r.b}:r;setHash(r.code||r.b.id
  const whole=r.f==null,see=whole?'':BOX[r.code]?'紅色方塊就是這間。':r.f?'亮起的是所在樓層，隔間位置還沒有資料。':'官網沒有寫在哪一樓。';
  put(`${X}<h2>${esc(whole?r.b.name:r.code||r.use)}</h2><p class="at">${whole?'':`<b>${esc(place(r))}</b>`}${!whole&&r.code?`<span>${esc(r.use)}</span>`:''}</p>
  ${r.guess?'<p class="warn">官網樓層表沒有這間。樓層是依號碼推測的，請再確認。</p>':''}${see?`<p class="soft">${see}</p>`:''}
- <p class="ask">要用你現在的位置帶路嗎？</p><div class="two"><button type="button" class="go" data-do="go">帶我去</button><button type="button" data-do="pick">自己選起點</button></div><p class="soft">只抓一次位置，不上傳、不儲存。</p>`);scene()}
+ <p class="ask">要用你現在的位置帶路嗎？</p><div class="two"><button type="button" class="go" data-do="go">帶我去</button><button type="button" data-do="later">先不用</button></div><p class="soft">只抓一次位置，不上傳、不儲存。</p>`);scene();paths()}
 
-/* 起點都取自地圖上已有的標籤 */
-const START=['前校門','言論廣場','學校廣場','試院路校門','傳播學院大門','小門（刷學生證）'].map(t=>site.labels.find(l=>l.text===t)).filter(Boolean);
-function pick(why){halt();put(`${X}<h2 class="name">從哪裡出發？</h2>${why?`<p class="warn">${esc(why)}</p>`:''}<div class="from">${START.map((s,i)=>`<button type="button" data-s="${i}">${esc(s.text)}</button>`).join('')}</div>${why?'<button type="button" class="link" data-do="go">再抓一次位置</button>':''}`)}
+/* 縮成上方的島，點一下展開走法 */
+const TOP=(a,b)=>`<button type="button" class="now" data-do="more" aria-expanded="false"><b>${a}</b><span>${b}</span></button><button type="button" class="x" data-do="home" aria-label="關閉，重新搜尋">×</button>`;
+const how=b=>`<p>${b.how}</p>${b.tip?`<p class="warn">${b.tip}</p>`:''}`;
+function later(){halt();const r=goal;put(`${TOP(esc(r.code||r.use||r.b.name),esc(r.f==null?r.b.name:place(r)))}<div class="more" hidden>${how(r.b)}<div class="two"><button type="button" class="go" data-do="go">帶我去</button><button type="button" data-do="home">找別間</button></div></div>`,'pill');app.view?.clear();app.view?.focus()}
 
-async function go(){halt();const mine=job=locate();
- put(`${X}<h2 class="name">定位中，請站好…</h2><p class="soft">最多約 10 秒。手機會問你要不要允許使用位置。</p><button type="button" class="link" data-do="pick">不等了，自己選起點</button>`);
- let p;try{p=await mine.done}catch(e){if(job!==mine)return;return pick(e.code===1?'沒有定位權限，先選一個起點。用 LINE 或 IG 開的話，請改用 Safari 或 Chrome。':e.code===0?'這個瀏覽器不能定位，先選一個起點。':'抓不到你的位置，先選一個起點。')}
- if(job!==mine)return;const far=offCampus(p.at);
- if(far>400)return pick(`你離校園約 ${metres(far)}，先選一個起點看路線。`);
- if(p.acc>100)return pick('手機抓到的位置誤差太大，先選一個起點。');
- lead(p.at,'你的位置',p.acc)}
+/* 沒辦法帶路時說明原因和怎麼處理。不列地點讓人選：新生不認得校內的大樓 */
+const IOS=/iPhone|iPad/.test(navigator.userAgent);
+function stuck(title,why){halt();app.view?.clear();put(`${X}<h2 class="name">${title}</h2><p class="warn">${why}</p><div class="two"><button type="button" class="go" data-do="go">再試一次</button><button type="button" data-do="later">先看地圖</button></div>`)}
+const WHY={1:['手機沒有允許定位',(IOS?'到「設定 → 隱私權與安全性 → 定位服務 → Safari 網站」，改成「使用 App 期間」。':'點網址列左邊的圖示，在「權限」把「位置」打開。')+'從 LINE 或 IG 開的話，請改用 Safari 或 Chrome。'],0:['這個瀏覽器不能定位','請改用 Safari 或 Chrome 開這個網頁。']};
 
-/* ── 帶路：對話框縮成上方的島，點一下可以展開 ── */
-function lead(at,name,acc){halt();const r=goal,w=routeTo(at,r.b);if(!w)return pick('這個起點還沒有路線資料，換一個試試。');
- const here=w.length<20;
- put(`<button type="button" class="now" data-do="more" aria-expanded="false"><b>${here?'你就在'+esc(r.b.name)+'旁邊':'往'+esc(place(r))}</b><span>${here?(r.f?'上到 '+story(r.f):'抬頭就是'):`從${esc(name)}走約 ${w.minutes} 分鐘，${metres(w.length)}`}</span></button><button type="button" class="x" data-do="home" aria-label="結束帶路，重新搜尋">×</button>
- <div class="more" hidden><p>${r.b.how}</p>${r.b.tip?`<p class="warn">${r.b.tip}</p>`:''}<p class="soft">${acc>30?`位置誤差約 ${metres(acc)}。`:''}路線只到大樓旁邊，入口位置還沒確認。${w.guess?'校內有一段走線是推估的。':''}</p>${w.card?'<p class="warn">這條路會經過小門，要刷學生證。</p>':''}<div class="two"><button type="button" data-do="pick">換起點</button><button type="button" data-do="home">找別間</button></div></div>`,'pill');
- app.view?.guide(w.points,name==='你的位置'?'你在這裡':name)}
+async function go(){halt();const mine=job={};
+ put(`${X}<h2 class="name">定位中，請站好…</h2><p class="soft">通常幾秒就好。手機會問你要不要允許使用位置。</p>`);
+ let p,m;try{m=await paths();if(job!==mine)return;const l=m.locate();mine.stop=l.stop;p=await l.done}
+ catch(e){if(job!==mine)return;return stuck(...WHY[e.code]||['抓不到你的位置','確認手機的定位有打開，走到空曠一點的地方再試一次。'])}
+ if(job!==mine)return;const far=m.offCampus(p.at);
+ if(far>400&&p.acc<far)return stuck('您似乎不在學校',`離校園約 ${metres(far)}。到學校後再按一次，就會從您站的地方開始帶路。`);
+ if(p.acc>100)return stuck('位置還不夠準',`現在的誤差約 ${metres(p.acc)}，可能會帶錯路。走到空曠的地方，並確認手機有開「精確位置」。`);
+ lead(m.routeTo(p.at,goal.b),p.acc)}
+
+/* ── 帶路 ── */
+function lead(w,acc){halt();const r=goal;if(!w)return stuck('這裡還沒有路線資料','換個位置再試一次。');
+ const here=w.length<20;shown=w.points;
+ put(`${here?TOP('你就在'+esc(r.b.name)+'旁邊',r.f?'上到 '+story(r.f):'抬頭就是'):TOP('往'+esc(place(r)),`從你的位置走約 ${w.minutes} 分鐘，${metres(w.length)}`)}
+ <div class="more" hidden>${how(r.b)}${w.card?'<p class="warn">這條路會經過小門，要刷學生證。</p>':''}<p class="soft">${acc>30?`位置誤差約 ${metres(acc)}。`:''}路線只到大樓旁邊，入口位置還沒確認。${w.guess?'校內有一段走線是推估的。':''}</p><div class="two"><button type="button" class="go" data-do="go">更新我的位置</button><button type="button" data-do="home">找別間</button></div></div>`,'pill');
+ app.view?.guide(shown,'你在這裡')}
+/* 3D 比介面晚載好時，補上目前的教室和路線 */
+function ready(){scene();if(shown)app.view.guide(shown,'你在這裡')}
 function more(){const m=card.querySelector('.more'),b=card.querySelector('.now');m.hidden=!m.hidden;b.setAttribute('aria-expanded',!m.hidden);fit()}
-card.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.s){const s=START[t.dataset.s];return lead(s.at,s.text)}({home:()=>home(true),go,pick:()=>pick(),more})[t.dataset.do]?.()});
+card.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;({home:()=>home(true),go,later,more})[t.dataset.do]?.()});
 
 function showB(b){ask({b})}
 function showMsg(t,m){halt();goal=null;app.sel=null;shut();put(`${X}<h2 class="name">${esc(t)}</h2><p class="warn">${esc(m)}</p>`);scene()}
@@ -101,4 +112,7 @@ const vv=()=>document.documentElement.style.setProperty('--seen',(visualViewport
 visualViewport?.addEventListener('resize',vv);vv();addEventListener('resize',()=>fit());
 
 function open(h){const c=norm(decodeURIComponent(h||''));if(!c)return home();const r=idx.find(r=>r.code===c);if(r)return choose(r);if(byId[c])return showB(byId[c]);const f=find(c);if(f.hits[0]?.guess)return ask(f.hits[0]);home()}
-return{open,showB,showMsg,touchMap,q}}
+/* 程式載好前就先打的字要留著 */
+const early=q.value;
+function start(h){open(h);if(early&&!goal){q.value=early;mode('typing',form);suggest()}}
+return{open,start,ready,showB,showMsg,touchMap,q}}

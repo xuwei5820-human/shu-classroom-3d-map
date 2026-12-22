@@ -24,15 +24,19 @@ const P=[],E=[];
 const node=p=>{let i=P.findIndex(q=>D(q,p)<1.5);return i<0?P.push(p)-1:i};
 for(const l of[...M.W.map(w=>w.p),M.tunnel])for(let i=1;i<l.length;i++){const a=node(l[i-1]),b=node(l[i]);if(a!==b)E.push([a,b])}
 for(const l of LINK)for(let i=1;i<l.length;i++)E.push([node(l[i-1]),node(l[i]),1]);
-const groups=()=>{const r=P.map((_,i)=>i),f=i=>r[i]===i?i:(r[i]=f(r[i]));for(const[a,b]of E)r[f(a)]=f(b);return P.map((_,i)=>f(i))};
-const closest=(p,ok)=>{let best=null;for(const e of E){if(!ok(e))continue;const q=foot(p,P[e[0]],P[e[1]]),d=D(p,q);if(!best||d<best.d)best={d,q,e}}return best};
+/* 哪些點連在一起：接線時順手合併，不必每次重算 */
+const up=P.map((_,i)=>i),top=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i};
+const join=(a,b)=>{E.push([a,b]);up[top(a)]=top(b)},add=p=>{up.push(P.length);return P.push(p)-1};
+for(const[a,b]of E)up[top(a)]=top(b);
+/* 離 p 最近的步道；超過 far 公尺的不看 */
+const closest=(p,ok,far=Infinity)=>{let best=null,m=far;for(const e of E){const a=P[e[0]],b=P[e[1]];if(p[0]<Math.min(a[0],b[0])-m||p[0]>Math.max(a[0],b[0])+m||p[1]<Math.min(a[1],b[1])-m||p[1]>Math.max(a[1],b[1])+m||!ok(e))continue;const q=foot(p,a,b),d=D(p,q);if(d<=far&&(!best||d<best.d)){best={d,q,e};m=d}}return best};
 /* 接起小斷點 */
-{const deg=P.map(()=>0);for(const[a,b]of E){deg[a]++;deg[b]++}
- for(let i=0,n=P.length;i<n;i++){if(!deg[i])continue;const g=groups(),c=closest(P[i],e=>g[e[0]]!==g[i]);if(c&&c.d<=GAP){const k=P.push(c.q)-1;E.push([k,c.e[0]],[k,c.e[1]],[k,i])}}
- for(let i=0,n=P.length;i<n;i++){if(!deg[i])continue;const c=closest(P[i],e=>e[0]!==i&&e[1]!==i&&D(P[e[0]],P[i])>TOUCH&&D(P[e[1]],P[i])>TOUCH);if(c&&c.d<=TOUCH){const k=P.push(c.q)-1;E.push([k,c.e[0]],[k,c.e[1]],[k,i])}
-  for(let j=0;j<i;j++)if(deg[j]&&D(P[i],P[j])<=TOUCH)E.push([i,j])}}
+{const old=P.map(()=>false);for(const[a,b]of E)old[a]=old[b]=true;const n=P.length,tie=(i,c)=>{const[a,b]=c.e,k=add(c.q);join(k,a);join(k,b);join(k,i)};
+ for(let i=0;i<n;i++){if(!old[i])continue;const g=top(i),c=closest(P[i],e=>top(e[0])!==g,GAP);if(c)tie(i,c)}
+ for(let i=0,m=P.length;i<m;i++){if(!old[i])continue;const c=closest(P[i],e=>e[0]!==i&&e[1]!==i&&D(P[e[0]],P[i])>TOUCH&&D(P[e[1]],P[i])>TOUCH,TOUCH);if(c)tie(i,c);
+  for(let j=0;j<i;j++)if(old[j]&&Math.abs(P[i][0]-P[j][0])<=TOUCH&&D(P[i],P[j])<=TOUCH)join(i,j)}}
 /* 只留最大的一塊，避免把人帶到走不通的地方 */
-const G=groups(),size={};for(const g of G)size[g]=(size[g]||0)+1;
+const G=P.map((_,i)=>top(i)),size={};for(const g of G)size[g]=(size[g]||0)+1;
 const main=+Object.keys(size).sort((a,b)=>size[b]-size[a])[0],on=e=>G[e[0]]===main;
 const near=P.map(()=>[]);for(const e of E)if(on(e)){const d=D(P[e[0]],P[e[1]]);near[e[0]].push([e[1],d]);near[e[1]].push([e[0],d])}
 
@@ -59,7 +63,7 @@ export function routeTo(from,b){
  let guess=false;for(let k=best.k;k>=0&&prev[k]>=0;k=prev[k])if(drawn.has(key(k,prev[k])))guess=true;if(best.e.e[2]||s.e[2])guess=true;
  return{points:pts,length,minutes:Math.max(1,Math.round(length/WALK)),gap:best.e.d,guess,card:pts.slice(1,-1).some(p=>D(p,GATE)<2)}}
 
-/* 單次定位：最多等 10 秒，取手機回報最準的一筆就停止。做法和 gps-test 相同 */
+/* 單次定位。帶到大樓旁不需要很準：誤差 15 公尺內立刻用；4 秒時有 50 公尺內也用；再不準才等到 10 秒，取最準的一筆 */
 export function locate(){
  let stop=()=>{};
  const done=new Promise((ok,no)=>{
@@ -68,7 +72,7 @@ export function locate(){
   const end=e=>{if(over)return;over=true;if(id!=null)navigator.geolocation.clearWatch(id);clearTimeout(timer);best?ok(best):no(e||{code:3})};
   stop=()=>{best=null;end({code:-1})};
   id=navigator.geolocation.watchPosition(({coords:c})=>{const a=(c.longitude-LON)*1e5,b=(c.latitude-LAT)*1e5,q={at:FIT.map(r=>r[0]*a+r[1]*b+r[2]),acc:c.accuracy};
-   if(!first){first=1;clearTimeout(timer);timer=setTimeout(end,10000)}
-   if(!best||q.acc<best.acc)best=q;if(best.acc<=8)end()},e=>{if(e.code===1||!best)end(e)},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+   if(!first){first=1;clearTimeout(timer);timer=setTimeout(()=>best.acc<=50?end():timer=setTimeout(end,6000),4000)}
+   if(!best||q.acc<best.acc)best=q;if(best.acc<=15)end()},e=>{if(e.code===1||!best)end(e)},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
   if(over)navigator.geolocation.clearWatch(id);else if(!first)timer=setTimeout(end,60000)});
  return{done,stop:()=>stop()}}
