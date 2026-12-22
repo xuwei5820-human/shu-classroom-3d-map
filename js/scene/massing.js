@@ -1,0 +1,90 @@
+import * as THREE from 'three';
+import {Batch,Wall} from './batch.js';
+import {lettering} from './textures.js';
+import {HALLS} from '../buildings/halls.js';
+
+/* 舍我樓以外各棟的共用做法。
+   每棟合併成「牆」和「玻璃」兩個網格，顏色寫在頂點上，全校共用同一組材質。
+   PAL：[顏色, 貼圖倍率]。1 是 10 公分小磚，.15 約 70 公分石板，0 是素面。g_ 開頭是玻璃。 */
+const PAL={
+ salmon:['#c6907e',1],salmonD:['#a97a6a',0],white:['#dedcd6',0],tileW:['#dddbd4',1],whiteP:['#d8d6cf',.15],pale:['#d3cfc5',0],stone:['#cac7bf',.15],grey:['#a3a5a5',.15],
+ steel:['#85898a',0],frame:['#cfcfcb',0],brown:['#5c4739',0],beige:['#bfa27a',1],umber:['#554c48',0],brick:['#95685a',1],red:['#8f3f37',0],roofred:['#94584a',0],deck:['#96928a',.3],
+ brownM:['#86695b',1],dark:['#3d3f40',0],shade:['#8c8a84',0],porch:['#8b857b',.15],navy:['#2f3b52',0],green:['#4f7065',0],sky:['#4f8797',0],sea:['#33657f',0],ac:['#bfc1c0',0],
+ char:['#4a4c4f',.3],slate:['#6a6d70',0],ash:['#b9b8b3',.3],taupe:['#96877a',.3],pinkt:['#a97f78',1],blush:['#c0a9a3',1],wheat:['#c2b08d',.3],tin:['#64806f',0],steelb:['#5f7886',0],conc:['#96918a',.3],hedge:['#4a5a35',0],
+ granite:['#7b7870',.3],omW:['#c8beb4',1],omF:['#7a828d',0],podium:['#c4b3aa',0],cream:['#d3c1a6',0],gold:['#b88f5a',.3],panel:['#9a9fa1',.3],maroon:['#6b3446',0],rockpink:['#c58f85',.3],palm:['#5f7a45',0],mesh:['#4b9468',0],banT:['#3478a6',0],banM:['#45a6cc',0],banB:['#35557a',0],brickO:['#aa765c',1],bronze:['#675b43',0],ochre:['#b08a35',0],slab:['#8d8a83',.35],
+ greyT:['#94979b',1],greyL:['#cfd0cf',1],brickL:['#c28c6c',1],pinkL:['#b48d80',1],mosaicG:['#7f7e7b',1],redbrown:['#6e3f37',1],rose:['#a9707a',0],rosed:['#94506a',0],rosered:['#97434a',0],orange:['#a95a3c',0],blueS:['#4d6c8a',0],skyL:['#86a0ab',0],violet:['#4a4462',0],road:['#5b5b5a',0],
+ g_teal:['#54807d'],g_deep:['#3a5f5d'],g_dark:['#394246'],g_grey:['#647977'],g_brown:['#5b5853']};
+
+const P2=a=>[a[0],a[2]];
+export const bays=(a,c,w)=>{const n=Math.max(1,Math.round((c-a)/w));return Array.from({length:n},(_,i)=>[a+(c-a)*i/n,a+(c-a)*(i+1)/n])};
+/* 順時針輪廓往內縮 d（負值是往外擴） */
+export const inset=(p,d)=>p.map((q,i)=>{const a=p[(i+p.length-1)%p.length],c=p[(i+1)%p.length],N=(s,e)=>{const l=Math.hypot(e[0]-s[0],e[1]-s[1]);return[(e[1]-s[1])/l,-(e[0]-s[0])/l]},m=N(a,q),n=N(q,c),k=d/(1+m[0]*n[0]+m[1]*n[1]);return[q[0]-(m[0]+n[0])*k,q[1]-(m[1]+n[1])*k]});
+
+/* 任意方向的一面牆。u 由觀看者的左邊往右，v 是高度，w 往室內為正。 */
+class Face extends Wall{
+ constructor(b,q,r){const L=Math.hypot(r[0]-q[0],r[1]-q[1]),tx=(q[0]-r[0])/L,tz=(q[1]-r[1])/L;super(b,null,r,[tx,tz],[-tz,tx]);this.L=L}
+ quad(k,p,n){this.batch.face(k,p.map(q=>this.at(...q)),[this.tx*n[0]+this.nx*n[2],n[1],this.tz*n[0]+this.nz*n[2]])}
+ box(k,u0,u1,v0,v1,w0,w1,back){
+  this.quad(k,[[u0,v0,w0],[u1,v0,w0],[u1,v1,w0],[u0,v1,w0]],[0,0,1]);if(back)this.quad(k,[[u0,v0,w1],[u1,v0,w1],[u1,v1,w1],[u0,v1,w1]],[0,0,-1]);
+  this.quad(k,[[u0,v0,w0],[u0,v0,w1],[u0,v1,w1],[u0,v1,w0]],[-1,0,0]);this.quad(k,[[u1,v0,w0],[u1,v0,w1],[u1,v1,w1],[u1,v1,w0]],[1,0,0]);
+  this.quad(k,[[u0,v1,w0],[u1,v1,w0],[u1,v1,w1],[u0,v1,w1]],[0,1,0]);this.quad(k,[[u0,v0,w0],[u1,v0,w0],[u1,v0,w1],[u0,v0,w1]],[0,-1,0])}
+ /* 內凹的窗：窗洞側面、玻璃、窗框 */
+ win(u0,u1,v0,v1,{d=.22,cols=2,rows=1,g='g_teal',fr='frame',rev,t=.07}={}){
+  if(rev){this.quad(rev,[[u0,v0,0],[u1,v0,0],[u1,v0,d],[u0,v0,d]],[0,1,0]);this.quad(rev,[[u0,v1,0],[u1,v1,0],[u1,v1,d],[u0,v1,d]],[0,-1,0]);
+   this.quad(rev,[[u0,v0,0],[u0,v0,d],[u0,v1,d],[u0,v1,0]],[1,0,0]);this.quad(rev,[[u1,v0,0],[u1,v0,d],[u1,v1,d],[u1,v1,0]],[-1,0,0])}
+  this.rect(g,u0,u1,v0,v1,d);const w=d-.05;
+  for(let i=0;i<=cols;i++){const u=u0+(u1-u0-t)*i/cols;this.rect(fr,u,u+t,v0,v1,w)}
+  for(let i=0;i<=rows;i++){const v=v0+(v1-v0-t)*i/rows;this.rect(fr,u0,u1,v,v+t,w)}}
+ /* 一整排窗。holes=[[左,右,個別設定]…]，a、c 是窗的下緣和上緣 */
+ row(k,u0,u1,v0,v1,holes,a,c,o){
+  if(a>v0)this.rect(k,u0,u1,v0,a,0);if(v1>c)this.rect(k,u0,u1,c,v1,0);let p=u0;
+  for(const[s,e,x]of holes){if(s>p)this.rect(k,p,s,a,c,0);this.win(s,e,a,c,{rev:k,...o,...x});p=e}
+  if(u1>p)this.rect(k,p,u1,a,c,0)}
+ /* 在牆面座標上圈一塊長方形平面，給屋頂量體和電梯塔用 */
+ plan(u0,u1,w0,w1){return[[u0,w1],[u1,w1],[u1,w0],[u0,w0]].map(([u,w])=>P2(this.at(u,0,w)))}}
+
+export class Kit{
+ constructor(b,root){Object.assign(this,{b,root,p:new Batch(),signs:[],vols:[],h:b.h,y0:b.y0||0,top:(b.y0||0)+b.n*b.h})}
+ /* y0：1 樓比馬路高多少 */
+ y(f){return this.y0+(f-1)*this.h}
+ /* 選樓層時 other 這塊保持完整，不跟 poly 一起切。分界面取兩塊輪廓中間 */
+ apart(poly,other){const mid=p=>p.reduce((s,q)=>[s[0]+q[0]/p.length,s[1]+q[1]/p.length],[0,0]),a=mid(poly),c=mid(other),l=Math.hypot(c[0]-a[0],c[1]-a[1]),n=[(c[0]-a[0])/l,(c[1]-a[1])/l],on=q=>q[0]*n[0]+q[1]*n[1];
+  this.keep=[...n,-(Math.max(...poly.map(on))+Math.min(...other.map(on)))/2]}
+ faces(poly){return poly.map((q,i)=>new Face(this.p,q,poly[(i+1)%poly.length]))}
+ /* 這塊輪廓包含 f0 到 f1 樓，選樓層時用 */
+ vol(poly,f0,f1){this.vols.push({poly,f0,f1});return this.faces(poly)}
+ flat(k,poly,y,up=1){for(const t of THREE.ShapeUtils.triangulateShape(poly.map(q=>new THREE.Vector2(...q)),[]))this.p.face(k,t.map(i=>[poly[i][0],y,poly[i][1]]),[0,up,0])}
+ ring(k,a,c,y0,y1,n){a.forEach((q,i)=>{const j=(i+1)%a.length,r=a[j],l=[r[1]-q[1],-(r[0]-q[0])],m=Math.hypot(...l);this.p.face(k,[[q[0],y0,q[1]],[r[0],y0,r[1]],[c[j][0],y1,c[j][1]],[c[i][0],y1,c[i][1]]],[l[0]/m*n[0],n[1],l[1]/m*n[0]])})}
+ /* 平屋頂加女兒牆 */
+ roof(k,poly,y,par=.9){const q=inset(poly,.28);this.ring(k,poly,poly,y,y+par,[1,0]);this.ring(k,poly,q,y+par,y+par,[0,1]);this.ring(k,q,q,y,y+par,[-1,0]);this.flat('deck',q,y+.03)}
+ /* 往外挑的屋簷：斜底加厚板 */
+ eave(k,poly,y,out,thick,rise=.3){const q=inset(poly,-out);this.ring(k,poly,q,y-rise,y,[.2,-1]);this.ring(k,q,q,y,y+thick,[1,0]);this.ring(k,q,poly,y+thick,y+thick,[0,1]);this.flat('deck',poly,y+thick)}
+ tank(F,u,w,y,r=1.1){const[x,,z]=F.at(u,0,w);this.p.cylinder('ac',x,z,r,y,y+2,12);this.p.disc('ac',x,z,r,y+2,12)}
+ acs(F,u,w,y,n){for(let i=0;i<n;i++)F.box('ac',u+i*1.6,u+i*1.6+1.2,y,y+1.3,w,w+.8,true)}
+ /* 玻璃電梯塔 */
+ lift(poly,H,post,step=3.4){for(const F of this.faces(poly)){F.rect('g_deep',.45,F.L-.45,0,H,.1);F.rect(post,0,.45,0,H,0);F.rect(post,F.L-.45,F.L,0,H,0);for(let v=step;v<H-.5;v+=step)F.rect(post,.45,F.L-.45,v-.2,v+.2,.02);F.rect('frame',F.L/2-.04,F.L/2+.04,0,H,.06)}}
+ /* 立體字的位置；down 是直書。s 是字高、gap 是字距（公尺） */
+ sign(F,text,{u,v,w=-.06,s=1,gap=s*1.15,color='#9c2a26',down,font='700 200px "DFKai-SB","BiauKai","KaiTi","Noto Serif TC",serif'}){
+  const T=[...text],n=T.length,px=256*gap/(s*1.15),W=down?256:px*n,H=down?px*n:256,m=s*1.15/256,
+  map=lettering(W,H,color,g=>{g.font=font;T.forEach((c,i)=>down?g.fillText(c,128,px*(i+.5)):g.fillText(c,px*(i+.5),128))}),
+  e=new THREE.Mesh(new THREE.PlaneGeometry(W*m,H*m),new THREE.MeshStandardMaterial({map,alphaTest:.4,roughness:.6}));
+  e.position.set(...F.at(u,v,w));e.rotation.y=Math.atan2(F.nx,F.nz);e.userData={b:this.b,y1:v+H*m/2};this.root.add(e);this.signs.push(e);return e}
+ mesh(glass,mat){const P=[],N=[],U=[],C=[],c=new THREE.Color();
+  for(const k in this.p.m){if(k.startsWith('g_')!==glass)continue;const q=this.p.m[k],[hex,s=1]=PAL[k];c.set(hex);for(const v of q.p)P.push(v);for(const v of q.n)N.push(v);for(const v of q.u)U.push(glass||s?v*s:.02);for(let i=0;i<q.p.length;i+=3)C.push(c.r,c.g,c.b)}
+  const g=new THREE.BufferGeometry();for(const[k,a,n]of[['position',P,3],['normal',N,3],['uv',U,2],['color',C,3]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));
+  const e=new THREE.Mesh(g,mat);e.castShadow=e.receiveShadow=true;e.userData={b:this.b};this.root.add(e);return e}}
+
+export function buildMassing({B},{halls:M,HOT,HOTX,HOTS,GHOST},{sc},pick){
+ const root=new THREE.Group(),mark=new THREE.Group(),Y=.25,all=new Map();root.position.y=Y;root.add(mark);sc.add(root);
+ for(const b of B){b.top=b.y0+b.n*b.h;if(b.detail)continue;const k=new Kit(b,root);HALLS[b.id](k);
+  k.wall=k.mesh(false,M.wall);k.glass=k.mesh(true,M.glass);k.p=null;pick.push(k.wall,k.glass);all.set(b,k)}
+ const slab=(poly,y0,y1,mat,o)=>{const g=new THREE.ExtrudeGeometry(new THREE.Shape(poly.map(q=>new THREE.Vector2(q[0],-q[1]))),{depth:y1-y0,bevelEnabled:false});g.rotateX(-Math.PI/2);const e=new THREE.Mesh(g,mat);e.position.y=y0;Object.assign(e,o);mark.add(e)};
+ /* 選樓層：切開上方、亮起該層、上方留半透明輪廓。做法和舍我樓一致 */
+ const select=(sel,boxed)=>{for(const e of mark.children)e.geometry.dispose();mark.clear();
+  for(const k of all.values()){k.wall.material=M.wall;k.glass.material=M.glass;for(const s of[k.wall,k.glass,...k.signs])s.visible=true}
+  const k=sel&&all.get(sel.b),f=sel&&sel.f;if(!k||!f)return;const h=k.h,y0=k.y0;
+  if(f<0){for(const s of[k.wall,k.glass,...k.signs])s.visible=false;for(const{poly,f0,f1}of k.vols)slab(poly,(f0-1)*h,f1*h,GHOST);slab(k.b.poly,f*h,(f+1)*h-.2,HOTX,{renderOrder:5});return}
+  M.clip.constant=y0+f*h+Y;const[nx,nz,d]=k.keep||[1,0,-1e6];M.keep.normal.set(nx,0,nz);M.keep.constant=d;k.wall.material=M.wallCut;k.glass.material=M.glassCut;for(const s of k.signs)s.visible=s.userData.y1<=y0+f*h;
+  for(const{poly,f0,f1}of k.vols){if(f>=f0&&f<=f1)slab(inset(poly,.5),y0+(f-1)*h+.06,y0+f*h-.25,boxed?HOTS:HOT);if(f1>f)slab(poly,y0+Math.max(f,f0-1)*h+.05,y0+f1*h,GHOST)}};
+ const night=on=>{for(const m of[M.glass,M.glassCut])m.emissiveIntensity=on?.75:0};
+ return{select,night}}
