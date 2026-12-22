@@ -18,7 +18,7 @@
       "basementCount": 0,
       "look": "arch",
       "footprint": [[-36.1093,4.5655],[-0.1384,4.5655],[-0.1384,2.0752],[35.556,2.0752],[35.556,12.5898],[4.8423,12.5898],[4.8423,22.551],[-36.1093,21.9976]],
-      "directions": "過了山洞往裡走，八方廣場後面的磚橘色高樓。出電梯左轉是 R 教室區。",
+      "directions": "過了山洞往裡走，言論廣場後面的磚橘色高樓。出電梯左轉是 R 教室區。",
       "tip": "R 和 S 是同一棟：出電梯左邊 R、右邊 S。"
     },
     {
@@ -35,7 +35,7 @@
   ],
   "cameraPresets": {
     "overview": {"azimuth":-1.12,"polar":1.12,"distance":150,"target":[-6,17,0],"fov":38},
-    "exterior": {"position":[-92,2.2,4],"target":[-14,20,1],"fov":42},
+    "exterior": {"position":[-88,2.2,9],"target":[-14,20,1],"fov":42},
     "courtyard": {"position":[56,2.2,57],"target":[9,22,-2],"fov":42},
     "walk": {"position":[-60,1.8,-1.5],"target":[-3,22,-3],"fov":42},
     "cutaway": {"azimuth":-0.75,"polar":0.78,"distance":115,"target":[-4,"floor",2],"fov":38}

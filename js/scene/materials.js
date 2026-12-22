@@ -1,36 +1,23 @@
 import * as THREE from 'three';
-import {brick,grid,stain,skyEnv,foliage} from './textures.js';
+import {brick,grid,stain,skyEnv,foliage,rooms} from './textures.js';
 
 /* 共用材質與外牆貼圖。一律 MeshStandardMaterial。 */
 const cache=new Map();
 /* 同色、沒有其他設定的材質共用一份 */
 export const std=(c,o)=>{if(o)return new THREE.MeshStandardMaterial({color:c,roughness:.92,...o});if(!cache.has(c))cache.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.92}));return cache.get(c)};
 
-export function createMaterials(){
- /* 立面：每格代表一個開間、一層樓，依官網照片的配色繪製 */
- const LOOK={
-  terra:{bay:7,wall:'#b5654c',roof:'#a89c92',d(g,c){g.fillStyle=c.glass;g.fillRect(0,14,128,72);g.fillStyle=c.trim;for(const x of[0,42,84])g.fillRect(x,14,3,72);g.fillRect(0,46,128,2);g.fillStyle=c.dark;g.fillRect(0,0,9,128)},glass:'#5fb0ad',trim:'#d9efec',dark:'#77726f'},
-  arch:{bay:5,wall:'#cf9468',roof:'#b98e6c',d(g,c){g.fillStyle=c.dark;g.beginPath();g.moveTo(22,92);g.lineTo(22,56);g.arc(64,56,42,Math.PI,0);g.lineTo(106,92);g.fill();g.fillStyle=c.glass;g.fillRect(40,50,48,42);g.fillStyle=c.trim;g.fillRect(0,96,128,6);g.fillRect(0,122,128,6)},glass:'#6d6a66',trim:'#e6b98f',dark:'#5b3d2c'},
-  slot:{bay:9,wall:'#cf9a72',roof:'#b98e6c',d(g,c){g.fillStyle=c.dark;g.fillRect(8,26,112,50);g.fillStyle=c.glass;g.fillRect(14,36,46,38);g.fillRect(66,36,48,38);g.fillStyle=c.trim;g.fillRect(0,86,128,8)},glass:'#7f95a0',trim:'#e8c09c',dark:'#6b4a38'},
-  white:{bay:9,wall:'#ecebe6',roof:'#cfcac0',d(g,c){g.fillStyle=c.glass;g.fillRect(8,20,50,62);g.fillStyle=c.trim;g.fillRect(24,20,2,62);g.fillRect(41,20,2,62);g.fillStyle=c.dark;g.fillRect(66,18,56,40);g.fillStyle=c.trim;g.fillRect(66,58,56,26)},glass:'#4aa3b5',trim:'#f8f8f5',dark:'#5a5d5e'},
-  plain:{bay:6,wall:'#dcd9d2',roof:'#c6c1b7',d(g,c){g.fillStyle=c.glass;g.fillRect(24,28,80,56);g.fillStyle=c.trim;g.fillRect(63,28,3,56)},glass:'#94a7ae',trim:'#efece6',dark:'#888'},
-  tile:{bay:8,wall:'#f0eeea',roof:'#d6d1c8',d(g,c){g.fillStyle=c.dark;g.fillRect(0,84,128,3);g.fillStyle=c.glass;g.fillRect(26,34,32,40);g.fillRect(70,34,32,40);g.fillStyle=c.trim;g.fillRect(41,34,2,40);g.fillRect(85,34,2,40)},glass:'#5fa79e',trim:'#fff',dark:'#c9c4bb'},
-  fin:{bay:6,wall:'#f1eee8',roof:'#d9d4ca',d(g,c){g.fillStyle=c.dark;g.fillRect(34,0,34,128);g.fillStyle=c.glass;g.fillRect(38,10,26,46);g.fillRect(38,68,26,46);g.fillStyle=c.red;g.fillRect(100,0,14,128)},glass:'#66757f',trim:'#fff',dark:'#3c4247',red:'#b03a35'},
-  glass:{bay:6,wall:'#8fc4b8',roof:'#c8cdca',d(g,c){g.fillStyle=c.glass;g.fillRect(0,20,128,88);g.fillStyle=c.trim;for(const x of[0,43,86])g.fillRect(x,0,3,128);g.fillRect(0,108,128,6);g.fillStyle=c.dark;g.fillRect(0,12,128,7)},glass:'#5cab9c',trim:'#e3efeb',dark:'#8d9896'},
-  frame:{bay:6,wall:'#d8bd97',roof:'#b9a68b',d(g,c){g.fillStyle=c.dark;g.fillRect(20,18,88,76);g.fillStyle=c.glass;g.fillRect(28,26,72,60);g.fillStyle=c.dark;g.fillRect(0,116,128,12)},glass:'#7d97a3',trim:'#fff',dark:'#54504d'},
-  metal:{bay:12,wall:'#dfe3e4',roof:'#96735c',d(g,c){g.fillStyle=c.red;g.fillRect(0,0,128,60);g.fillStyle=c.dark;g.fillRect(0,60,128,4);g.fillRect(56,84,20,44)},glass:'#7d97a3',trim:'#fff',dark:'#4d5560',red:'#96735c'},
-  admin:{bay:9,wall:'#f3f2ee',roof:'#dad7cf',d(g,c){g.fillStyle=c.dark;g.fillRect(40,0,48,128);g.fillStyle=c.glass;g.fillRect(43,0,20,120);g.fillRect(66,0,19,120)},glass:'#5e9c86',trim:'#fff',dark:'#e0ddd4'},
-  brick:{bay:5,wall:'#a8583f',roof:'#9c8a7c',d(g,c){g.fillStyle=c.trim;g.fillRect(0,100,128,8);g.fillStyle=c.dark;g.fillRect(26,24,76,66);g.fillStyle=c.glass;g.fillRect(32,30,64,54)},glass:'#7c8b8a',trim:'#cbb8a6',dark:'#5a3a2e'}
- };
- const tex=(L,night)=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const p=night?{glass:'#ffc56b',trim:'#000',dark:'#000',red:'#000'}:L;g.fillStyle=night?'#000':L.wall;g.fillRect(0,0,128,128);L.d(g,p);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;t.colorSpace=THREE.SRGBColorSpace;return t};
- const wallMats=[];
- for(const L of Object.values(LOOK)){L.mw=std(0xffffff,{map:tex(L),emissiveMap:tex(L,1),emissive:0});L.mr=std(L.roof);wallMats.push(L.mw)}
+export function createMaterials(renderer){
+ /* 舍我樓以外各棟共用：牆和玻璃各一種，顏色在頂點上（色號在 massing.js 的 PAL）。Cut 是選樓層時的剖面版 */
+ const clip=new THREE.Plane(new THREE.Vector3(0,-1,0),1e4),cut={clippingPlanes:[clip],clipShadows:true,side:THREE.DoubleSide},
+  W={vertexColors:true,...grid(['#ffffff','#f3f3f3','#eaeaea','#f8f8f8'],'#c9c9c9',20),aoMap:stain(),aoMapIntensity:1},
+  G={vertexColors:true,roughness:.12,envMap:skyEnv(renderer),emissive:0xffc56b,emissiveMap:rooms(),emissiveIntensity:0},
+  halls={clip,wall:std(0xffffff,W),wallCut:std(0xffffff,{...W,...cut}),glass:std(0xffffff,G),glassCut:std(0xffffff,{...G,...cut})};
  const HOT=new THREE.MeshStandardMaterial({color:0xe8114f,emissive:0xe8114f,emissiveIntensity:.35}),
   HOTX=new THREE.MeshStandardMaterial({color:0xe8114f,emissive:0xe8114f,emissiveIntensity:.6,depthTest:false,transparent:true,opacity:1}),
   HOTS=new THREE.MeshStandardMaterial({color:0xff7d9f,emissive:0xe8114f,emissiveIntensity:.2,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide}),
   GHOST=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.2,depthWrite:false}),
   ROOM=new THREE.MeshStandardMaterial({color:0xe8114f,emissive:0xe8114f,emissiveIntensity:.6,transparent:true});
- return{LOOK,wallMats,HOT,HOTX,HOTS,GHOST,ROOM}}
+ return{halls,HOT,HOTX,HOTS,GHOST,ROOM}}
 
 /* 舍我樓的外牆材質。色號對照實拍照片和街景調整。clip 是選樓層時的剖面。 */
 export function createFacade(renderer,clip){

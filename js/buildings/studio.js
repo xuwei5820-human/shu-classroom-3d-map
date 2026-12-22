@@ -4,7 +4,7 @@ import {grid,brick,netting,banner} from '../scene/textures.js';
 import {std} from '../scene/materials.js';
 
 /* 廣電大樓現況：整棟包綠色帆布的施工外觀，照使用者 2026-12 提供的現場照片重建。
-   照片只拍到朝八方廣場的北面，其他三面沿用同樣的帆布；高度依鷹架格數換算，屬估計。 */
+   照片只拍到朝言論廣場的北面，其他三面沿用同樣的帆布；高度依鷹架格數換算，屬估計。 */
 export function buildStudio([poly],{sc},pick){
  const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),xm=poly[4][0],zm=poly[5][1];
  const TOP=28,b=new Batch(),bars=[],root=new THREE.Group(),D={side:THREE.DoubleSide};root.position.y=.5;sc.add(root);

@@ -32,6 +32,10 @@ export function skyEnv(renderer){
  const t=new THREE.CanvasTexture(c);t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;
  const p=new THREE.PMREMGenerator(renderer),e=p.fromEquirectangular(t).texture;t.dispose();p.dispose();return e}
 
+/* 夜間亮燈：每格約一間教室（3×3.6 公尺），有的亮、有的暗 */
+export function rooms(){const rnd=random(61),[c,g]=canvas(16);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const v=rnd()<.3?18:Math.round(120+rnd()*135);g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x,y,1,1)}
+ const t=tile(c,1,true);t.repeat.set(1/48,1/57.6);t.magFilter=THREE.NearestFilter;return t}
+
 /* 透明底的字樣 */
 export function lettering(w,h,color,draw){const [c,g]=canvas(w,h);g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';draw(g);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
 
