@@ -38,6 +38,7 @@ export function createFacade(renderer,clip){
   pave:M(0xffffff,.92,grid(['#c39c8f','#caa497','#bb9386','#cdab9d'],'#7f6961',10)),
   wood:M(0x8a6a4a,.9),
   dark:M(0x4a4138,.95),
+  awning:M(0x4c6455,.8),
   glass:M(0x4f5f66,.12,{envMap:env,envMapIntensity:1,emissive:0xffc56b,emissiveIntensity:0}),
   teal:M(0x3a7570,.12,{envMap:env,envMapIntensity:1.1,emissive:0x8fd8d0,emissiveIntensity:0}),
   frame:M(0xc9c8c2,.45,{metalness:.6,envMap:env}),
@@ -46,10 +47,11 @@ export function createFacade(renderer,clip){
   leaf:M(0x55663f,.95,{side:THREE.DoubleSide})}}
 
 /* 地面貼圖 */
-export const createGround=()=>({
- paving:std(0xffffff,grid(['#a98a7c','#b09183','#a28376','#ad8d80'],'#7e6a61',10)),
- campus:std(0xffffff,grid(['#aca296','#b1a79b','#a79d91','#b0a094'],'#8f877d',8)),
- asphalt:std(0xffffff,{...grid(['#5b5b5a','#616160','#565655','#5e5e5c'],'#5a5a59',128),side:THREE.DoubleSide})});
+/* hole=[x0,z0,x1,z1] 是地面挖空的範圍（往地下的車道） */
+export const createGround=([x0,z0,x1,z1])=>{const V=(x,z,c)=>new THREE.Plane(new THREE.Vector3(x,0,z),c),cut={clippingPlanes:[V(-1,0,x0),V(1,0,-x1),V(0,-1,z0),V(0,1,-z1)],clipIntersection:true};return{cut,
+ paving:std(0xffffff,{...cut,...grid(['#a5857a','#ab8c7f','#998579','#a47f74'],'#7b6a62',10)}),
+ campus:std(0xffffff,{...cut,...grid(['#aca296','#b1a79b','#a79d91','#b0a094'],'#8f877d',8)}),
+ asphalt:std(0xffffff,{...grid(['#5b5b5a','#616160','#565655','#5e5e5c'],'#5a5a59',128),side:THREE.DoubleSide})}};
 
 export const createLeaves=()=>{const m=std(0xffffff,{map:foliage(),alphaTest:.45,side:THREE.DoubleSide,vertexColors:true,roughness:.95});
  /* 葉片兩面都用樹冠的朝外法線，背面才不會發黑 */
