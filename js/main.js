@@ -13,6 +13,6 @@ async function main(){
  const start=d=>{ui.open(location.hash.slice(1)||d?.h);if(d?.q)ui.q.value=d.q};
  hot?.ready?hot.ready(start):start(hot?.data);
  /* 面板先可用，3D 再載入；載入失敗也不影響查詢 */
- try{const{build3D}=await import('./scene/index.js');build3D(data,app,ui);app.view.paint();app.view.focus()}catch(e){console.error(e);app.view=null;document.documentElement.classList.add('no3d');$('nogl').hidden=false}}
+ try{const{build3D}=await import('./scene/index.js');build3D(data,app,ui);app.view.paint();app.view.focus();if(app.at)app.view.preset(app.at)}catch(e){console.error(e);app.view=null;document.documentElement.classList.add('no3d');$('nogl').hidden=false}}
 
 main().catch(e=>{console.error(e);$('sheet').innerHTML='<h2 class="name">資料載入失敗</h2><p>請確認網路連線，再重新整理頁面。</p>'});

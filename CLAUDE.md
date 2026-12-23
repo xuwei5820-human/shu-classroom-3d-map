@@ -15,6 +15,7 @@ GitHub：https://github.com/xuwei5820-human/shu-classroom-3d-map（公開）
 - 試院路兩側的店面、萊爾富和校外的新苑宿舍在 `js/buildings/street.js`，資料在 `data/street.json`。店名只放使用者確認還在的，倒掉或不確定的招牌留白。
 - 傳播學院大門（兩道鐵門、字牌牆、圍牆）在 `js/buildings/commgate.js`，照 2025 年 4 月街景做。
 - 試院路南側的圍牆、學校側門（萊爾富對面的機車出口）、試院路校門和操場球場在 `js/buildings/northwall.js`，照 2025 年街景做。
+- 言論廣場的舍我爺爺（成舍我銅像）在 `js/buildings/statue.js`，模型 `data/statue.glb` 由 `tools/build-statue.py`（Blender 5）產生，不要手改。地標資料在 `data/campus.json` 的 `landmarks`，搜尋用 `findPlaces()`，不經過 `find()`；改了要跑 `node tests/places.mjs`。
 - 舍我樓在 `js/buildings/shewo.js`，山洞口在 `gate.js`，廣電大樓工地在 `studio.js`，量體尺寸在 `data/buildings/shewo.json` 的 `model`。
 - 程式在 `js/`，資料在 `data/`。要用本機伺服器開，不能直接雙擊 `index.html`。
 - 改搜尋或資料後要跑 `node tests/search.mjs`。

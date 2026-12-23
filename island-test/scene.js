@@ -8,6 +8,7 @@ import {createLabels} from '../js/scene/labels.js';
 import {buildShewo} from '../js/buildings/shewo.js';
 import {buildGate} from '../js/buildings/gate.js';
 import {buildStudio} from '../js/buildings/studio.js';
+import {buildStatue} from '../js/buildings/statue.js';
 import {buildCommGate} from '../js/buildings/commgate.js';
 import {buildNorthWall} from '../js/buildings/northwall.js';
 import {buildTown} from '../js/buildings/town.js';
@@ -34,13 +35,14 @@ export async function build3D(data,app,ui){
  const gate=buildGate(data.site.tunnel,stage);await rest();
  const comm=buildCommGate(data.site,stage,mats);await rest();
  const north=buildNorthWall(data.site,stage,mats);await rest();
- const walk={...gate.presets,...comm.presets,...north.presets,...buildStudio(data.site.construction,stage,pick).presets,shops:{eye:[203.4,3.4,3.4],look:[191.5,5.6,-17],fov:54},xinyuan:{eye:[237.5,4.6,-20.5],look:[233.5,10.2,-44],fov:66},hilife:{eye:[79,3.4,-32],look:[66,4.4,-42],fov:60},alley:{eye:[255,235,310],look:[138,0,163],fov:38,air:true},
+ const statue=buildStatue(data.site.statue,stage,pick);await rest();
+ const walk={...statue.presets,...gate.presets,...comm.presets,...north.presets,...buildStudio(data.site.construction,stage,pick).presets,shops:{eye:[203.4,3.4,3.4],look:[191.5,5.6,-17],fov:54},xinyuan:{eye:[237.5,4.6,-20.5],look:[233.5,10.2,-44],fov:66},hilife:{eye:[79,3.4,-32],look:[66,4.4,-42],fov:60},alley:{eye:[255,235,310],look:[138,0,163],fov:38,air:true},
   /* 小門到管院，站在路上看（位置和方向對應街景） */
   a1:{eye:[147.5,2.6,86],look:[136.5,3.2,69.5],fov:48},a2:{eye:[143.6,2.6,80.4],look:[160,5,112],fov:48},a3:{eye:[181.5,2.6,194.5],look:[150,6.5,203.5],fov:48},a4:{eye:[119.6,2.6,219.8],look:[141,6.5,256],fov:48},a5:{eye:[141.4,2.8,253.6],look:[127.5,6.2,252.6],fov:56}};
  const {lab,pin,drawTags}=createLabels(data,cam,document.getElementById('tags'),ui);
 
  /* 遠看不到的細節（窗框、欄杆、樹籬）：離中心太遠就不畫，預設 420 公尺，舍我樓的窗框最多最細，280 公尺外就看不到。鏡頭越低，遠處越容易被擋住，所以周邊房屋的距離跟著縮短；手機環繞時全部再縮短，守住 30 萬個三角形 */
- const fine=[[shewo.origin.x,shewo.origin.z,shewo.fine,280],[214,24,comm.fine],...north.fine],lod=()=>{const lite=thumb.matches&&roaming();for(const[x,z,L,far=420,from=0,low=.4]of fine){const v=Math.hypot(cam.position.x-x,cam.position.y,cam.position.z-z),k=far<=420?lite?.5:ground?.55:1:ground?low:Math.min(1,.4+cam.position.y/840)*(lite?.5:1),on=v<far*k&&v>=from*k;for(const e of L)e.visible=on}};
+ const fine=[[shewo.origin.x,shewo.origin.z,shewo.fine,280],[214,24,comm.fine],...north.fine,...statue.fine],lod=()=>{const lite=thumb.matches&&roaming();for(const[x,z,L,far=420,from=0,low=.4]of fine){const v=Math.hypot(cam.position.x-x,cam.position.y,cam.position.z-z),k=far<=420?lite?.5:ground?.55:1:ground?low:Math.min(1,.4+cam.position.y/840)*(lite?.5:1),on=v<far*k&&v>=from*k;for(const e of L)e.visible=on}};
  let W=1,H=1,oy=0,oyTo=0,until=0,fly=null,raf=0,way=null;
  const free=()=>Math.max(220,innerHeight-app.pad.top-app.pad.bottom);
  /* 環繞只在搜尋框開著時進行；手機每秒畫 30 次就好，省電也不影響打字。app.hold 是暫停（大樓清單開著），鏡頭留在原處，關掉後接著轉 */
@@ -78,10 +80,12 @@ export async function build3D(data,app,ui){
   }
   r.shadowMap.needsUpdate=true;wake()};
  const lens=(fov,g=false)=>{base=fov;ground=g;route.visible=path.visible=!g;trail.visible=false;for(const e of gate.inside)e.visible=g;for(const l of lab)l.far=g&&l!==pin;Object.assign(ctl,g?{minDistance:12,maxPolarAngle:1.95}:{minDistance:55,maxPolarAngle:1.4});fit();cam.updateProjectionMatrix()};
+ /* 銅像模型：載好後重畫一次。失敗時台階和木牆還在 */
+ const bronze=()=>statue.load().then(()=>wake()).catch(e=>console.error(e));
  /* 沿路視角：eye 是人站的位置，look 是看的方向（世界座標） */
- const preset=name=>{const o=shewo.origin,g=walk[name],p=g||shewo.presets[name];if(!p)return;
-  if(g)shadowAt(p.look[0],p.look[2],p.air?130:60);else shadowAt(o.x,o.z,72);r.shadowMap.needsUpdate=true;
-  if(g||p.position){const e=g?new THREE.Vector3(...p.eye):new THREE.Vector3(p.position[0]+o.x,p.position[1]+.5,p.position[2]+o.z),b=g?new THREE.Vector3(...p.look):new THREE.Vector3(p.target[0]+o.x,p.target[1],p.target[2]+o.z),q=new THREE.Spherical().setFromVector3(e.clone().sub(b));lens(p.fov,!p.air);trail.visible=!!p.air;return go(b.x,b.y,b.z,q.radius*(p.air&&innerWidth<900?Math.min(2.8,innerHeight/free()):1),q.theta,q.phi)}
+ const preset=name=>{if(name==='statue')bronze();const o=shewo.origin,g=walk[name],p=g||shewo.presets[name];if(!p)return;
+  if(g)shadowAt(p.look[0],p.look[2],p.half||(p.air?130:60));else shadowAt(o.x,o.z,72);r.shadowMap.needsUpdate=true;
+  if(g||p.position){const e=g?new THREE.Vector3(...p.eye):new THREE.Vector3(p.position[0]+o.x,p.position[1]+.5,p.position[2]+o.z),b=g?new THREE.Vector3(...p.look):new THREE.Vector3(p.target[0]+o.x,p.target[1],p.target[2]+o.z),q=new THREE.Spherical().setFromVector3(e.clone().sub(b));lens(p.fov,!p.air);if(p.near)ctl.minDistance=p.near;trail.visible=!!p.air;return go(b.x,b.y,b.z,q.radius*(p.air&&innerWidth<900?Math.min(2.8,innerHeight/free()):1),q.theta,q.phi)}
   const f=app.sel&&app.sel.f||0;lens(p.fov);go(p.target[0]+o.x,p.target[1]==='floor'?(f-.5)*shewo.H:p.target[1],p.target[2]+o.z,p.distance*Math.max(1,wide()*.95),p.azimuth,p.polar)};
  const focus=()=>{lens(38);const s=app.sel,b=s&&s.b;shadowAt(...(b?[b.detail?shewo.origin.x:b.cx,b.detail?shewo.origin.z:b.cz,b.detail?72:95]:[-40,70,420]));
   if(!s)return home();
@@ -106,7 +110,7 @@ export async function build3D(data,app,ui){
  r.domElement.addEventListener('wheel',()=>ui.touchMap(),{passive:true});
  r.domElement.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>7||performance.now()-dn[2]>500)return;
   ray.setFromCamera({x:e.clientX/W*2-1,y:1-e.clientY/H*2},cam);const h=ray.intersectObjects([...pick,terrain])[0];
-  if(h&&h.object.userData.site)ui.showMsg('廣電大樓',GONE+data.site.constructionNote);else if(h&&h.object.userData.b)ui.showB(h.object.userData.b)});
+  if(h&&h.object.userData.place)ui.showPlace(data.site.landmarks.find(p=>p.id===h.object.userData.place));else if(h&&h.object.userData.site)ui.showMsg('廣電大樓',GONE+data.site.constructionNote);else if(h&&h.object.userData.b)ui.showB(h.object.userData.b)});
  const theme=()=>{const a=document.documentElement.dataset.theme,d=a?a==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
   const c=new THREE.Color(d?'#16253b':'#a3adb4');sc.background=c;sc.fog=new THREE.Fog(c,700,2400);
   r.toneMappingExposure=d?1.05:.84;hemi.intensity=d?.9:2.35;hemi.color.set(d?0x9fb8e8:0xc9d6e2);sun.intensity=d?.6:2.4;sun.color.set(d?0xb9ccff:0xfff1dc);shewo.night(d);halls.night(d);wake()};
@@ -117,7 +121,8 @@ export async function build3D(data,app,ui){
  /* 等畫面畫好、也沒有人在打字時才建，不搶手機的運算 */
  const calm=async()=>{await new Promise(r=>setTimeout(r,250));for(let i=0;i<40&&document.activeElement===ui.q;i++)await new Promise(r=>setTimeout(r,250))};
  app.extra=async()=>{for(const[f,build]of[['town.json',t=>[[150,160,buildTown(t,data.site,stage,mats,(x,z)=>Math.max(hill(x,z),rise(x,z))).fine]]],['street.json',t=>buildStreet(t,data.site,stage,mats).fine],['surround.json',t=>buildSurround(t,stage,mats,hill,bounds,asphalt).fine]])
-  try{const t=await get(f);await calm();fine.push(...build(t));r.shadowMap.needsUpdate=true;wake()}catch(e){console.error(e)}};
+  try{const t=await get(f);await calm();fine.push(...build(t));r.shadowMap.needsUpdate=true;wake()}catch(e){console.error(e)}
+  await calm();await bronze()};
  app.view={paint,focus,size,home,tour,preset,guide,clear,wake,info:r.info};theme();
  cam.position.set(-20,560,520);ctl.target.set(-45,0,62);size();
  /* 先在背景編譯材質再畫第一張，避免卡住 */

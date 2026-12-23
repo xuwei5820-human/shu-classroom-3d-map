@@ -1,6 +1,9 @@
 /* 搜尋。find() 從原本的 index.html 原樣搬出，改動後要跑 node tests/search.mjs。 */
 export const norm=s=>s.normalize('NFKC').toUpperCase().replace(/[\s　_]/g,'').replace(/教室$/,m=>m);
 
+/* 地標（銅像等）另外找，不混進 find()，教室的查詢結果才不會變 */
+export const findPlaces=(places,raw)=>{const q=norm(raw);return q.length<2?[]:(places||[]).filter(p=>[p.name,p.title,...p.aliases].some(a=>norm(a).includes(q)))};
+
 export function createFind({B,byId,idx,ELSE}){
 function find(raw){
  const q=norm(raw);if(!q)return{hits:[]};
