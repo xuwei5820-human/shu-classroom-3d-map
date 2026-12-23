@@ -10,6 +10,8 @@ export function buildShewo(data,{sc,r},{HOT,HOTX,HOTS,GHOST},pick){
  const d=data.byId.R.detail,H=d.floorHeights[0],{volumes,towers}=d.model,V=Object.fromEntries(volumes.map(v=>[v.id,v]));
  const clip=new THREE.Plane(new THREE.Vector3(0,-1,0),1e4),M=createFacade(r,clip),root=new THREE.Group(),b=new Batch(),bars=[],leaves=[];
  root.position.set(d.origin.x,.5,d.origin.z);sc.add(root);
+ /* 這一層的平面範圍：R 棟 4 樓以上往後退 */
+ const at=(v,f)=>{const[x0,z0,x1,z1]=v.rect;return[x0,v.wing==='R'&&f>3?z0+2.3:z0,x1,z1]};
  const wall=(o,t,n)=>new Wall(b,bars,o,t,n),y=f=>(f-1)*H,S=[1,0],N=[-1,0],EAST=[0,-1],WEST=[0,1];
  const bays=(L,w)=>{const n=Math.max(1,Math.round(L/w));return Array.from({length:n},(_,i)=>[L*i/n,L*(i+1)/n])};
 
@@ -28,13 +30,14 @@ export function buildShewo(data,{sc,r},{HOT,HOTX,HOTS,GHOST},pick){
  const coping=(W,L,v,h=1)=>{W.panel('brick',0,L,v,v+h);W.box('brick',0,L,v,v+h-.02,.05,.3);W.box('mosaic',-.03,L+.03,v+h-.02,v+h+.1,-.06,.34)};
 
  /* ── R 棟西段：三段量體由西往東各高一層 ── */
- const tiers=[V.R8,V.R9,V.R10];
+ /* 4 樓以上再往南退 SB，前面留出第二層露台（使用者 2026 年 12 月俯瞰照換算） */
+ const tiers=[V.R8,V.R9,V.R10],SB=2.3;
  tiers.forEach((t,k)=>{const[x0,z0,x1,z1]=t.rect,L=x1-x0,top=t.floors;
-  const s=wall([x0,z1],S,[0,1]),n=wall([x1,z0],N,[0,-1]);
+  const s=wall([x0,z1],S,[0,1]),n0=wall([x1,z0],N,[0,-1]),n1=wall([x1,z0+SB],N,[0,-1]);
   /* 南面：方格深窗；最西側留一小段實牆和窄窗 */
   for(let f=1;f<=top;f++)gridFloor(s,L,f,k?{}:{from:1.1});coping(s,L,top*H,.9);
   /* 北面（中庭側）：上層拱廊、下層方柱 */
-  for(let f=1;f<top;f++){const v=y(f),hs=[];corridor(n,L,f);
+  for(let f=1;f<top;f++){const v=y(f),hs=[],n=f>3?n1:n0;corridor(n,L,f);
    bays(L,3).forEach(([a,c],i)=>{
     if(f>=top-3){hs.push(archHole(a+.36,c-.36,v+.95,v+1.98,.38,14));n.box('mosaic',a+.32,c-.32,v+.88,v+.97,-.04,.42)}
     else hs.push(rectHole(a+.42,c-.42,v+(f===1?.02:1),v+3.15,.5));
@@ -43,31 +46,40 @@ export function buildShewo(data,{sc,r},{HOT,HOTX,HOTS,GHOST},pick){
     else if(f===top-4||f===top-6&&alt&&f>1)bow(n,(a+c)/2,2.3,1.05,v+.1,v+1.05);
     else if(f===top-5&&f>1&&!alt)n.box('brick',a+.4,c-.4,v+.1,v+1.05,-.6,0)});
    n.panel('brick',0,L,v,v+H,hs)}
-  cleres(n,L,top);
+  cleres(n1,L,top);b.box('floor',x0,y(4)-.3,z0,x1,y(4)+.02,z0+SB+.1);n0.panel('brick',0,L,y(4),y(4)+.95);n0.box('brick',0,L,y(4),y(4)+.93,.05,.3);n0.box('mosaic',0,L,y(4)+.93,y(4)+1.05,-.06,.34);n0.box('mosaic',0,L,y(4)-.36,y(4)-.24,-.05,.02);
   /* 屋頂：低緩的深灰金屬四坡 */
-  const o=.7,ry=top*H+.12,q=[[x0-.35,z0-o],[x1+(k<2?0:.35),z0-o],[x1+(k<2?0:.35),z1-.4],[x0-.35,z1-.4]],m=[[x0+2.6,z0+5],[x1-1.2,z0+5],[x1-1.2,z1-6],[x0+2.6,z1-6]],rise=1.5;
+  const o=.7,ry=top*H+.12,q=[[x0-.35,z0+SB-o],[x1+(k<2?0:.35),z0+SB-o],[x1+(k<2?0:.35),z1-.4],[x0-.35,z1-.4]],m=[[x0+2.6,z0+SB+4],[x1-1.2,z0+SB+4],[x1-1.2,z1-6],[x0+2.6,z1-6]],rise=1.5;
   q.forEach((a,i)=>{const c=q[(i+1)%4],e=m[(i+1)%4],g=m[i];b.face('metal',[[a[0],ry,a[1]],[c[0],ry,c[1]],[e[0],ry+rise,e[1]],[g[0],ry+rise,g[1]]],[(a[0]+c[0])/2-(x0+x1)/2,9,(a[1]+c[1])/2-(z0+z1)/2])});
   b.face('metal',m.map(p=>[p[0],ry+rise,p[1]]),[0,1,0]);
   for(const p of[[x0+4,z0+7],[x1-3,z1-8]])b.cylinder('frame',p[0],p[1],.35,ry+rise,ry+rise+.7,12),b.disc('frame',p[0],p[1],.35,ry+rise+.7,12);
   /* 高出前一段的西向立面 */
-  if(k){const w=wall([x0,z0],WEST,[-1,0]);cleres(w,z1-z0,top);b.box('brick',x0-.3,top*H-H-.1,z1-.3,x0,top*H-H+1,z1)}});
+  if(k){const w=wall([x0,z0+SB],WEST,[-1,0]);cleres(w,z1-z0-SB,top);b.box('brick',x0-.3,top*H-H-.1,z1-.3,x0,top*H-H+1,z1)}});
  /* R 棟西端：露台、圓塔、實牆 */
  {const[x0,z0,,z1]=V.R8.rect,w=wall([x0,z0],WEST,[-1,0]),L=z1-z0;
-  for(let f=1;f<=7;f++){const v=y(f),h=f===1?archHole(1,5.4,v+.02,v+1.1,.45,14):rectHole(.6,5.7,v+1,v+3.15,.45);w.rect('inner',0,6.4,v,v+H,2.4);w.window(1.2,4.8,v+.9,v+2.8,2.38,3,2);w.box('inner',0,6.4,v-.14,v+.02,.02,2.4);w.panel('brick',0,L,v,v+H,[h]);
-   if(f>1){const p=f===2?3.4:1.9;w.box('brick',.2,6,v-.25,v+1.05,-p,0);w.box('mosaic',.15,6.05,v+1.05,v+1.15,-p-.05,0);w.box('mosaic',.15,6.05,v-.35,v-.25,-p-.05,0)}}
+  /* 陽台是斜角外挑的紅磚欄板，底緣和壓頂是白線；2、3 樓較寬，4 樓以上跟著退縮 */
+  const up=wall([x0,z0+SB],WEST,[-1,0]);
+  for(let f=1;f<=7;f++){const v=y(f),t=f>3,W=t?up:w,l=t?L-SB:L,c=t?4.1:6.4,h=f===1?archHole(1,5.4,v+.02,v+1.1,.45,14):rectHole(.5,c-.7,v+.05,v+3.15,.45);
+   W.rect('inner',0,c,v,v+H,2.4);W.window(.8,c-1.4,v+.9,v+2.8,2.38,3,2);W.box('inner',0,c,v-.14,v+.02,.02,2.4);W.panel('brick',0,l,v,v+H,[h]);
+   if(f>1){const p=t?[[x0,z0+SB],[x0-3.5,z0+SB-.9],[x0-2.5,10.75],[x0,10.75]]:[[x0,z0-.6],[x0-4.2,z0-1.3],[x0-3.4,10.6],[x0,10.6]],g=p.map(([a,q])=>[a-(a<x0?.06:0),q+(q<9?-.06:.02)]);
+    b.shell('brick',p,v-.3,v+1.1);b.prism('mosaic',g,v-.42,v-.28);b.face('floor',p.map(q=>[q[0],v+.02,q[1]]),[0,1,0]);
+    /* 欄板上的金屬扶手 */
+    for(let i=0;i<3;i++){const A=p[i],B=p[i+1];b.face('frame',[[A[0],v+1.3,A[1]],[B[0],v+1.3,B[1]],[B[0],v+1.36,B[1]],[A[0],v+1.36,A[1]]],[-1,0,0])}}}
+  /* 3 樓陽台上方的綠色雨棚 */
+  b.box('awning',x0-3.6,y(4)-.62,z0-.9,x0+1.6,y(4)-.5,z0+SB-.2);for(const f of[6,7])b.box('awning',x0-2.4,y(f+1)-.5,z0+SB-.5,x0,y(f+1)-.4,10.6);
   w.box('brick',.2,.9,0,y(2)-.3,-3.4,-2.7);
-  cleres(w,6.4,8);w.panel('brick',6.4,L,y(8),8*H+.95);w.box('brick',6.4,L,8*H,8*H+.93,.05,.3);w.box('mosaic',6.4,L,8*H+.93,8*H+1.05,-.06,.34);w.box('teal',.6,5.8,y(8)-.1,y(8)+.02,-2.4,0)}
+  cleres(up,4.1,8);w.panel('brick',6.4,L,y(8),8*H+.95);w.box('brick',6.4,L,8*H,8*H+.93,.05,.3);w.box('mosaic',6.4,L,8*H+.93,8*H+1.05,-.06,.34)}
  /* R 棟東端：整面實牆 */
- {const[,z0,x1,z1]=V.R10.rect,e=wall([x1,z1],EAST,[1,0]),L=z1-z0;for(let f=1;f<=10;f++)e.panel('brick',0,L,y(f),y(f)+H);coping(e,L,10*H,.9)}
+ {const[,z0,x1,z1]=V.R10.rect,e=wall([x1,z1],EAST,[1,0]),L=z1-z0;for(let f=1;f<=10;f++)e.panel('brick',0,f>3?L-SB:L,y(f),y(f)+H);coping(e,L-SB,10*H,.9)}
 
  /* ── 連接段：東西兩面都是水平長開口 ── */
- {const[x0,z0,x1,z1]=V.link.rect,L=z1-z0;
-  for(const[w,cv]of[[wall([x0,z0],WEST,[-1,0]),[6,8]],[wall([x1,z1],EAST,[1,0]),[3]]]){
-   w.panel('brick',0,L,0,H,[rectHole(.3,L-.3,.02,3.05,.5)]);
-   for(let f=2;f<10;f++){const v=y(f);w.rect('inner',0,L,v,v+H,1.3);w.window(.9,L-1.9,v+1,v+2.7,1.28,4,2);w.box('inner',0,L,v-.14,v+.02,.02,1.3);w.panel('brick',0,L,v,v+H,[rectHole(.4,L-1.5,v+1.05,v+3.1,.4),rectHole(L-1.15,L-.35,v+1.05,v+3.1,.4)]);
+ {const[x0,z0,x1,z1]=V.link.rect,L0=z1-z0;
+  /* 4 樓以上接到往後退的 R 棟，所以比較長 */
+  for(const[lo,hi,cv]of[[wall([x0,z0],WEST,[-1,0]),wall([x0,z0],WEST,[-1,0]),[6,8]],[wall([x1,z1],EAST,[1,0]),wall([x1,z1+SB],EAST,[1,0]),[3]]]){
+   lo.panel('brick',0,L0,0,H,[rectHole(.3,L0-.3,.02,3.05,.5)]);
+   for(let f=2;f<10;f++){const v=y(f),w=f>3?hi:lo,L=f>3?L0+SB:L0;w.rect('inner',0,L,v,v+H,1.3);w.window(.9,L-1.9,v+1,v+2.7,1.28,4,2);w.box('inner',0,L,v-.14,v+.02,.02,1.3);w.panel('brick',0,L,v,v+H,[rectHole(.4,L-1.5,v+1.05,v+3.1,.4),rectHole(L-1.15,L-.35,v+1.05,v+3.1,.4)]);
     if(cv.includes(f))bow(w,(L-1.1)/2,L-2.2,1,v+.05,v+1.05);w.box('mosaic',.36,L-1.46,v+.98,v+1.06,-.05,.4)}
-   cleres(w,L,10)}
-  b.box('metal',x0,10*H+.1,z0,x1,10*H+.5,z1)}
+   cleres(hi,L0+SB,10)}
+  b.box('metal',x0,10*H+.1,z0,x1,10*H+.5,z1+SB)}
 
  /* 連接段一樓是走穿的通道；前面有上二樓的斜梯，二到四樓外側是錯開的磚欄 */
  {const[x0,z0]=V.link.rect,w=wall([x0,z0],WEST,[-1,0]);
@@ -80,11 +92,11 @@ export function buildShewo(data,{sc,r},{HOT,HOTX,HOTS,GHOST},pick){
   e.panel('brick',0,2.67,0,H+.95,[archHole(.4,2.3,.02,1.95,.4,14)]);e.box('mosaic',0,2.67,H+.95,H+1.05,-.06,.3);
   bays(L,3).forEach(([a],i)=>{if(i%3!==1)leaves.push([a+.9,H+1.2,.35,w],[a+1.6,H+1.15,.3,w])})}
  /* 周圍的粉紅方磚、中庭左側的高椰子樹、扇形棕櫚和木平台 */
- {const pv=(x0,z0,x1,z1)=>b.face('pave',[[x0,.05,z0],[x1,.05,z0],[x1,.05,z1],[x0,.05,z1]],[0,1,0]);pv(-52,-14,.5,4.6);pv(-52,4.6,-36.1,30);pv(-36.1,22.27,5,30);pv(.5,-5.5,52,30);
+ {const pv=(x0,z0,x1,z1)=>b.face('pave',[[x0,.05,z0],[x1,.05,z0],[x1,.05,z1],[x0,.05,z1]],[0,1,0]);pv(-52,-1.9,.5,4.6);pv(-23.9,-14,.5,-1.9);pv(-52,4.6,-36.1,30);pv(-36.1,22.27,5,30);pv(.5,-5.5,52,30);
   const frond=(x,y0,z,a,len,wd,drop)=>{const P=t=>[x+Math.cos(a)*len*t,y0+len*(.55*t-drop*t*t),z+Math.sin(a)*len*t];for(let i=1;i<12;i++){const t=i/12,q=P(t),r=P(t+.075),k=wd*Math.sin(Math.PI*Math.min(1,t*.85+.1));for(const s of[-1,1])b.face('leaf',[q,r,[r[0]-Math.sin(a)*s*k,r[1]-k*.55,r[2]+Math.cos(a)*s*k]],[0,1,0])}};
-  for(const[x,z,h]of[[-21,-9.5,13],[-26,-13,11],[-15,-13.5,12]]){b.cylinder('roof',x,z,.24,0,h,12);b.cylinder('leaf',x,z,.17,h,h+1.3,10);for(let i=0;i<15;i++)frond(x,h+1.1,z,i*2.4,3.3,.75,.75+i%3*.28)}
-  for(const[x,z,h]of[[-27,-7.5,3.2],[-17.5,-8,2.6]]){b.cylinder('roof',x,z,.2,0,h,10);for(let i=0;i<16;i++){const a=i*2.4,e=.9-i/16*1.3,d=1.5,c=[x+Math.cos(a)*d*Math.cos(e),h+d*Math.sin(e)+.3,z+Math.sin(a)*d*Math.cos(e)];for(let j=0;j<9;j++){const p=k=>{const t=a+(k-4.5)*.3,r=1.25*(k%1?1:.8);return[c[0]+Math.cos(t)*r,c[1]+(e>0?.35:-.35)*Math.cos((k-4.5)*.3),c[2]+Math.sin(t)*r]};b.face('leaf',[c,p(j),p(j+.5)],[0,1,0])}}}
-  b.box('wood',-36,.55,-10,-29,.75,-3.4);for(const z of[-10,-3.5])for(const v of[1.2,1.65])b.box('wood',-36,v,z,-29,v+.1,z+.1);for(let x=-36;x<=-29;x+=1.75)for(const z of[-10,-3.5])b.box('wood',x,0,z,x+.12,1.75,z+.12)}
+  for(const[x,z,h]of[[-11.3,-8.1,3.6]]){b.cylinder('roof',x,z,.2,0,h,10);for(let i=0;i<16;i++){const a=i*2.4,e=.9-i/16*1.3,d=1.5,c=[x+Math.cos(a)*d*Math.cos(e),h+d*Math.sin(e)+.3,z+Math.sin(a)*d*Math.cos(e)];for(let j=0;j<9;j++){const p=k=>{const t=a+(k-4.5)*.3,r=1.25*(k%1?1:.8);return[c[0]+Math.cos(t)*r,c[1]+(e>0?.35:-.35)*Math.cos((k-4.5)*.3),c[2]+Math.sin(t)*r]};b.face('leaf',[c,p(j),p(j+.5)],[0,1,0])}}}
+  /* 圓形入口台階（2026 年 12 月俯瞰照） */
+  for(const[R,h]of[[2.7,.14],[2.2,.28]]){b.cylinder('pave',-6.5,-3.8,R,.05,h+.05,28);b.disc('pave',-6.5,-3.8,R,h+.05,28)}}
 
  /* ── S 棟 ── */
  const[sx0,sz0,sx1,sz1]=V.slab.rect,[,,px1,pz1]=V.stair.rect;
@@ -137,15 +149,17 @@ export function buildShewo(data,{sc,r},{HOT,HOTX,HOTS,GHOST},pick){
    b.box('glass',cx-R-.12,.6,cz-1.35,cx-R+.5,29,cz-.6);for(let v=.6;v<29;v+=1.85)bars.push([cx-R-.17,v,cz-1.38,cx-R-.1,v+.08,cz-.57])}}
 
  /* ── 屋頂 ── */
- for(const v of volumes){const[x0,z0,x1,z1]=v.rect,Y=v.floors*H;b.face('roof',[[x0,Y+.02,z0],[x1,Y+.02,z0],[x1,Y+.02,z1],[x0,Y+.02,z1]],[0,1,0]);
+ for(const v of volumes){const[x0,z0,x1,z1]=v.rect,Y=v.floors*H,back=at(v,v.floors)[1];b.face('roof',[[x0,Y+.02,back],[x1,Y+.02,back],[x1,Y+.02,z1],[x0,Y+.02,z1]],[0,1,0]);
   /* 各層樓板，剖開時才看得到 */
-  for(let f=1;f<=v.floors;f++)b.face('floor',[[x0+.9,y(f)+.03,z0+.9],[x1-.9,y(f)+.03,z0+.9],[x1-.9,y(f)+.03,z1-.9],[x0+.9,y(f)+.03,z1-.9]],[0,1,0])}
+  for(let f=1;f<=v.floors;f++)b.face('floor',[[x0+.9,y(f)+.03,at(v,f)[1]+.9],[x1-.9,y(f)+.03,at(v,f)[1]+.9],[x1-.9,y(f)+.03,z1-.9],[x0+.9,y(f)+.03,z1-.9]],[0,1,0])}
  {const Y=12*H;for(const[x,z]of[[9,-15],[14.5,-15]]){b.cylinder('frame',x,z,2.1,Y,Y+2.3,28);b.disc('frame',x,z,2.1,Y+2.3,28)}
   for(let i=0;i<7;i++)b.box('frame',20+i*1.7,Y,-9,21.1+i*1.7,Y+1.3,-8.1);b.box('cream',27,Y,-19,33,Y+2.6,-13);b.box('frame',5.9,Y+2.6,-6,6,Y+11,-5.9);
   for(const v of[1.25,1.6]){bars.push([sx0,Y+v,sz0,sx1,Y+v+.05,sz0+.05],[sx0,Y+v,sz0,sx0+.05,Y+v+.05,-9]);bars.push([sx1-.05,Y+v,sz0,sx1,Y+v+.05,sz1],[px1,Y+v,sz1-.05,sx1,Y+v+.05,sz1])}}
  /* 東側一樓餐廳附屬棟 */
  {const o=d.origin,p=data.byId.S.low.map(q=>[q[0]-o.x,q[1]-o.z]),low=[[p[0],p[1],[p[1][0],p[4][1]],p[5]],[[p[1][0],p[2][1]],p[3],p[4],[p[1][0],p[4][1]]]];for(const q of low){b.prism('cream',q,0,3.5);b.prism('metal',q,3.5,3.75)}
-  const a=low[1],w=wall([a[0][0],a[3][1]],S,[0,1]),L=a[1][0]-a[0][0];for(const[u,v]of bays(L,3))w.window(u+.25,v-.25,.4,2.7,-.03,2,1);w.box('cream',0,L,2.8,3,-2,0)}
+  const a=low[1],w=wall([a[0][0],a[3][1]],S,[0,1]),L=a[1][0]-a[0][0];for(const[u,v]of bays(L,2.3)){w.box('metal',u+.08,v-.08,.45,2.5,-.32,-.05);w.rect('glass',u+.2,v-.2,.6,2.36,-.33);w.box('metal',u-.04,u+.04,0,3.1,-2.3,-2.22)}
+  /* 海報廊的黑色弧頂 */
+  for(let i=0;i<5;i++){const p=t=>[2.95+.75*Math.sin(t*Math.PI/2),-2.6*(1-t)-.02],[y0,w0]=p(i/5),[y1,w1]=p((i+1)/5);for(const n of[1,-1])b.face('metal',[w.at(0,y0,w0),w.at(L,y0,w0),w.at(L,y1,w1),w.at(0,y1,w1)],[0,n,n*.5])}}
 
  for(const k in b.m){const e=b.mesh(k,M[k]);e.castShadow=!['pave','floor','mosaic','inner','dark','glass'].includes(k);root.add(e)}
  const o=new THREE.Object3D(),fr=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),M.frame,bars.length);
@@ -162,11 +176,11 @@ export function buildShewo(data,{sc,r},{HOT,HOTX,HOTS,GHOST},pick){
   if(!sel||!sel.b.detail||sel.f==null||!sel.f)return;const f=sel.f,wing=sel.b.id,mine=volumes.filter(v=>v.wing===wing&&v.floors>=f);
   if(f<0){for(const v of mine)add(...v.rect,f*H,(f+1)*H-.2,HOTX,{renderOrder:5});return}
   clip.constant=f*H+.5;const g=.5,rows={};
-  for(const v of mine){let[x0,z0,x1,z1]=v.rect;const near=(a,c)=>Math.abs(a-c)<.01,join=q=>mine.some(m=>m!==v&&q(m.rect));
+  for(const v of mine){let[x0,z0,x1,z1]=at(v,f);const near=(a,c)=>Math.abs(a-c)<.01,join=q=>mine.some(m=>m!==v&&q(m.rect));
    if(!join(m=>near(m[2],x0)&&m[1]<z1&&m[3]>z0))x0+=g;if(!join(m=>near(m[0],x1)&&m[1]<z1&&m[3]>z0))x1-=g;if(!join(m=>near(m[3],z0)&&m[0]<x1&&m[2]>x0))z0+=g;if(!join(m=>near(m[1],z1)&&m[0]<x1&&m[2]>x0))z1-=g;
    add(x0,z0,x1,z1,y(f)+.06,f*H-.25,boxed?HOTS:HOT)}
   if(wing==='S'&&f===1&&/^S10[123]$/.test(sel.code||'')){const o=d.origin,p=data.byId.S.low,xs=p.map(q=>q[0]-o.x),zs=p.map(q=>q[1]-o.z);mark.clear();add(Math.min(...xs)-.1,Math.min(...zs)+2,Math.max(...xs)+.1,Math.max(...zs)+.1,.1,3.9,HOT)}
-  for(const v of volumes)if(v.floors>f)add(...v.rect,f*H+.05,v.floors*H,GHOST)};
+  for(const v of volumes)if(v.floors>f){if(f<3&&v.wing==='R'){add(...v.rect,f*H+.05,3*H,GHOST);add(...at(v,4),3*H+.02,v.floors*H,GHOST)}else add(...at(v,f+1),f*H+.05,v.floors*H,GHOST)}};
  const night=on=>{M.glass.emissiveIntensity=on?.7:0;M.teal.emissiveIntensity=on?.5:0};
  return{select,night,root,fine:[fr,lf],presets:d.cameraPresets,origin:d.origin,H}}
 

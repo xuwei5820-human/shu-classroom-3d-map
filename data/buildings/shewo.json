@@ -35,9 +35,9 @@
   ],
   "cameraPresets": {
     "overview": {"azimuth":-1.12,"polar":1.12,"distance":150,"target":[-6,17,0],"fov":38},
-    "exterior": {"position":[-88,2.2,9],"target":[-14,20,1],"fov":42},
+    "exterior": {"position":[-57,2.2,26.5],"target":[-13,17.5,0],"fov":56},
     "courtyard": {"position":[56,2.2,57],"target":[9,22,-2],"fov":42},
-    "walk": {"position":[-60,1.8,-1.5],"target":[-3,22,-3],"fov":42},
+    "walk": {"position":[-60,1.8,5],"target":[-3,22,-3],"fov":42},
     "cutaway": {"azimuth":-0.75,"polar":0.78,"distance":115,"target":[-4,"floor",2],"fov":38}
   },
   "model": {

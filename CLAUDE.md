@@ -16,6 +16,8 @@ GitHub：https://github.com/xuwei5820-human/shu-classroom-3d-map（公開）
 - 傳播學院大門（兩道鐵門、字牌牆、圍牆）在 `js/buildings/commgate.js`，照 2025 年 4 月街景做。
 - 試院路南側的圍牆、學校側門（萊爾富對面的機車出口）、試院路校門和操場球場在 `js/buildings/northwall.js`，照 2025 年街景做。
 - 言論廣場的舍我爺爺（成舍我銅像）在 `js/buildings/statue.js`，模型 `data/statue.glb` 由 `tools/build-statue.py`（Blender 5）產生，不要手改。地標資料在 `data/campus.json` 的 `landmarks`，搜尋用 `findPlaces()`，不經過 `find()`；改了要跑 `node tests/places.mjs`。
+- 銅像右邊的木平台、白色膜頂棚、往地下的車道，和通識大樓前的播客直播間、圓形遮棚在 `js/buildings/forum.js`，照 2026 年 9～12 月照片做。車道的洞是地面材質挖空的，範圍在 `data/campus.json` 的 `site.forum.pit`。
+- 學校廣場的樹、石椅、涼亭、舞台和管院噴水雕塑在 `js/buildings/plaza.js`。
 - 舍我樓在 `js/buildings/shewo.js`，山洞口在 `gate.js`，廣電大樓工地在 `studio.js`，量體尺寸在 `data/buildings/shewo.json` 的 `model`。
 - 程式在 `js/`，資料在 `data/`。要用本機伺服器開，不能直接雙擊 `index.html`。
 - 改搜尋或資料後要跑 `node tests/search.mjs`。
@@ -23,7 +25,7 @@ GitHub：https://github.com/xuwei5820-human/shu-classroom-3d-map（公開）
 
 ## 不可更動
 
-- 搜尋行為不變。搬移 `find()` 等程式時，前後的查詢結果要一致。
+- `find()` 的查詢結果不變，搬移時前後要一致。關鍵字和推薦加在 `find()` 外面（2026-12-23 使用者決定），清單在 `docs/search-keywords.md`。
 - 保留 OpenStreetMap 授權標示和「學生自製，非官方」。
 
 ## 視覺規範
@@ -42,6 +44,7 @@ GitHub：https://github.com/xuwei5820-human/shu-classroom-3d-map（公開）
 - `setPixelRatio(Math.min(window.devicePixelRatio, 2))`
 - 靜止時不得重繪。例外：新介面（`island-test/`）的搜尋框開著時，校園以空拍視角持續環繞（2026-12-22 使用者要求）；選到教室或碰到地圖就要停，停下後重繪 0 次。
 - 單棟不超過 60 draw calls、12 萬三角形。
+- 整個畫面的三角形上限：手機 35 萬、電腦 48 萬（2026-12-23 使用者決定，原本是 30 萬和 40 萬）。
 
 ## 資料
 
