@@ -11,11 +11,13 @@ const PAL={
  steel:['#85898a',0],frame:['#cfcfcb',0],brown:['#5c4739',0],beige:['#bfa27a',1],umber:['#554c48',0],brick:['#95685a',1],red:['#8f3f37',0],roofred:['#94584a',0],deck:['#96928a',.3],
  brownM:['#86695b',1],dark:['#3d3f40',0],shade:['#8c8a84',0],porch:['#8b857b',.15],navy:['#2f3b52',0],green:['#4f7065',0],sky:['#4f8797',0],sea:['#33657f',0],ac:['#bfc1c0',0],
  char:['#4a4c4f',.3],slate:['#6a6d70',0],ash:['#b9b8b3',.3],taupe:['#96877a',.3],pinkt:['#a97f78',1],blush:['#c0a9a3',1],wheat:['#c2b08d',.3],tin:['#64806f',0],steelb:['#5f7886',0],conc:['#96918a',.3],hedge:['#4a5a35',0],
- granite:['#7b7870',.3],omW:['#c8beb4',1],omF:['#7a828d',0],podium:['#c4b3aa',0],cream:['#d3c1a6',0],gold:['#b88f5a',.3],panel:['#9a9fa1',.3],maroon:['#6b3446',0],rockpink:['#c58f85',.3],palm:['#5f7a45',0],mesh:['#4b9468',0],banT:['#3478a6',0],banM:['#45a6cc',0],banB:['#35557a',0],brickO:['#aa765c',1],bronze:['#675b43',0],ochre:['#b08a35',0],slab:['#8d8a83',.35],
+ granite:['#7b7870',.3],omW:['#c8beb4',1],omF:['#7a828d',0],podium:['#c4b3aa',0],cream:['#d3c1a6',0],gold:['#b88f5a',.3],panel:['#9a9fa1',.3],maroon:['#6b3446',0],rockpink:['#cbaca2',0],palm:['#5f7a45',0],mesh:['#4b9468',0],banT:['#3478a6',0],banM:['#45a6cc',0],banB:['#35557a',0],brickO:['#aa765c',1],bronze:['#675b43',0],ochre:['#b08a35',0],slab:['#8d8a83',.35],
  greyT:['#94979b',1],greyL:['#cfd0cf',1],brickL:['#c28c6c',1],pinkL:['#b48d80',1],mosaicG:['#7f7e7b',1],redbrown:['#6e3f37',1],rose:['#a9707a',0],rosed:['#94506a',0],rosered:['#97434a',0],orange:['#a95a3c',0],blueS:['#4d6c8a',0],skyL:['#86a0ab',0],violet:['#4a4462',0],road:['#5b5b5a',0],
- g_teal:['#54807d'],g_deep:['#3a5f5d'],g_dark:['#394246'],g_grey:['#647977'],g_brown:['#5b5853']};
+ tileP:['#c5a79f',.6],tileQ:['#cdc5b6',.6],tileD:['#626366',.6],paver:['#a5877a',1],lawn:['#6a7a45',0],globe:['#cdb06a',0],
+ terra:['#b2988a',0],terraD:['#998275',0],plaque:['#a8978f',0],mint:['#a5c2bc',0],mold:['#8b857b',0],creamR:['#c4bda9',.3],sage:['#aaa99b',0],pv:['#36445c',.2],
+ g_teal:['#54807d'],g_sky:['#769f9d'],g_deep:['#3a5f5d'],g_dark:['#394246'],g_grey:['#647977'],g_brown:['#5b5853']};
 
-const P2=a=>[a[0],a[2]];
+const BLIND=new THREE.Color('#a9aba3'),P2=a=>[a[0],a[2]];
 export const bays=(a,c,w)=>{const n=Math.max(1,Math.round((c-a)/w));return Array.from({length:n},(_,i)=>[a+(c-a)*i/n,a+(c-a)*(i+1)/n])};
 /* 順時針輪廓往內縮 d（負值是往外擴） */
 export const inset=(p,d)=>p.map((q,i)=>{const a=p[(i+p.length-1)%p.length],c=p[(i+1)%p.length],N=(s,e)=>{const l=Math.hypot(e[0]-s[0],e[1]-s[1]);return[(e[1]-s[1])/l,-(e[0]-s[0])/l]},m=N(a,q),n=N(q,c),k=d/(1+m[0]*n[0]+m[1]*n[1]);return[q[0]-(m[0]+n[0])*k,q[1]-(m[1]+n[1])*k]});
@@ -32,7 +34,8 @@ class Face extends Wall{
  win(u0,u1,v0,v1,{d=.22,cols=2,rows=1,g='g_teal',fr='frame',rev,t=.07}={}){
   if(rev){this.quad(rev,[[u0,v0,0],[u1,v0,0],[u1,v0,d],[u0,v0,d]],[0,1,0]);this.quad(rev,[[u0,v1,0],[u1,v1,0],[u1,v1,d],[u0,v1,d]],[0,-1,0]);
    this.quad(rev,[[u0,v0,0],[u0,v0,d],[u0,v1,d],[u0,v1,0]],[1,0,0]);this.quad(rev,[[u1,v0,0],[u1,v0,d],[u1,v1,d],[u1,v1,0]],[-1,0,0])}
-  this.rect(g,u0,u1,v0,v1,d);const w=d-.05;
+  /* 寬窗一格一片玻璃，明暗才會每格不同；格子很多的大窗連橫向也分 */
+  const nu=cols>2?cols:1,nv=rows>3?rows:1;for(let i=0;i<nu;i++)for(let j=0;j<nv;j++)this.rect(g,u0+(u1-u0)*i/nu,u0+(u1-u0)*(i+1)/nu,v0+(v1-v0)*j/nv,v0+(v1-v0)*(j+1)/nv,d);const w=d-.05;
   for(let i=0;i<=cols;i++){const u=u0+(u1-u0-t)*i/cols;this.rect(fr,u,u+t,v0,v1,w)}
   for(let i=0;i<=rows;i++){const v=v0+(v1-v0-t)*i/rows;this.rect(fr,u0,u1,v,v+t,w)}}
  /* 一整排窗。holes=[[左,右,個別設定]…]，a、c 是窗的下緣和上緣 */
@@ -61,6 +64,11 @@ export class Kit{
  eave(k,poly,y,out,thick,rise=.3){const q=inset(poly,-out);this.ring(k,poly,q,y-rise,y,[.2,-1]);this.ring(k,q,q,y,y+thick,[1,0]);this.ring(k,q,poly,y+thick,y+thick,[0,1]);this.flat('deck',poly,y+thick)}
  tank(F,u,w,y,r=1.1){const[x,,z]=F.at(u,0,w);this.p.cylinder('ac',x,z,r,y,y+2,12);this.p.disc('ac',x,z,r,y+2,12)}
  acs(F,u,w,y,n){for(let i=0;i<n;i++)F.box('ac',u+i*1.6,u+i*1.6+1.2,y,y+1.3,w,w+.8,true)}
+ /* 屋頂太陽能板：n 排，每排前低後高。位置和排數對照衛星影像目測 */
+ pv(F,u0,u1,w0,w1,y,n){const d=(w1-w0)/n;for(let i=0;i<n;i++){const a=w0+i*d,c=a+d*.84;F.quad('pv',[[u0,y+.4,a],[u1,y+.4,a],[u1,y+.85,c],[u0,y+.85,c]],[0,1,0]);
+  F.quad('steel',[[u0,y,a],[u1,y,a],[u1,y+.4,a],[u0,y+.4,a]],[0,0,1]);F.quad('slate',[[u0,y,c],[u1,y,c],[u1,y+.85,c],[u0,y+.85,c]],[0,0,-1])}}
+ /* 屋頂上的小屋 */
+ hut(F,u0,u1,w0,w1,y,h,wall='pale',top='deck'){const p=F.plan(u0,u1,w0,w1);for(const w of this.faces(p))w.rect(wall,0,w.L,y,y+h,0);this.flat(top,p,y+h)}
  /* 玻璃電梯塔 */
  lift(poly,H,post,step=3.4){for(const F of this.faces(poly)){F.rect('g_deep',.45,F.L-.45,0,H,.1);F.rect(post,0,.45,0,H,0);F.rect(post,F.L-.45,F.L,0,H,0);for(let v=step;v<H-.5;v+=step)F.rect(post,.45,F.L-.45,v-.2,v+.2,.02);F.rect('frame',F.L/2-.04,F.L/2+.04,0,H,.06)}}
  /* 立體字的位置；down 是直書。s 是字高、gap 是字距（公尺） */
@@ -70,20 +78,27 @@ export class Kit{
   e=new THREE.Mesh(new THREE.PlaneGeometry(W*m,H*m),new THREE.MeshStandardMaterial({map,alphaTest:.4,roughness:.6}));
   e.position.set(...F.at(u,v,w));e.rotation.y=Math.atan2(F.nx,F.nz);e.userData={b:this.b,y1:v+H*m/2};this.root.add(e);this.signs.push(e);return e}
  mesh(glass,mat){const P=[],N=[],U=[],C=[],c=new THREE.Color();
-  for(const k in this.p.m){if(k.startsWith('g_')!==glass)continue;const q=this.p.m[k],[hex,s=1]=PAL[k];c.set(hex);for(const v of q.p)P.push(v);for(const v of q.n)N.push(v);for(const v of q.u)U.push(glass||s?v*s:.02);for(let i=0;i<q.p.length;i+=3)C.push(c.r,c.g,c.b)}
+  for(const k in this.p.m){if(k.startsWith('g_')!==glass)continue;const q=this.p.m[k],[hex,s=1]=PAL[k];c.set(hex);for(const v of q.p)P.push(v);for(const v of q.n)N.push(v);for(const v of q.u)U.push(glass||s?v*s:.02);
+   if(!glass){for(let i=0;i<q.p.length;i+=3)C.push(c.r,c.g,c.b);continue}
+   /* 每片玻璃明暗略有不同，少數像拉上窗簾；整片帷幕（g_sky）的差別較小。同一片的三角形都從同一個頂點開始 */
+   const calm=k==='g_sky';let r=1,g=0,at='';for(let i=0;i<q.p.length;i+=9){const id=q.p[i]+','+q.p[i+1]+','+q.p[i+2];
+    if(id!==at){at=id;const h=Math.sin(q.p[i]*12.9898+q.p[i+1]*37.719+q.p[i+2]*78.233)*43758.5453,x=h-Math.floor(h);r=calm?.92+.16*(x*7%1):.8+.4*(x*7%1);g=x>(calm?.96:.88)?calm?.25:.42:0}
+    for(let j=0;j<3;j++)C.push(c.r*r+(BLIND.r-c.r*r)*g,c.g*r+(BLIND.g-c.g*r)*g,c.b*r+(BLIND.b-c.b*r)*g)}}
   const g=new THREE.BufferGeometry();for(const[k,a,n]of[['position',P,3],['normal',N,3],['uv',U,2],['color',C,3]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));
   const e=new THREE.Mesh(g,mat);e.castShadow=e.receiveShadow=true;e.userData={b:this.b};this.root.add(e);return e}}
 
 export function buildMassing({B},{halls:M,HOT,HOTX,HOTS,GHOST},{sc},pick){
  const root=new THREE.Group(),mark=new THREE.Group(),Y=.25,all=new Map();root.position.y=Y;root.add(mark);sc.add(root);
  for(const b of B){b.top=b.y0+b.n*b.h;if(b.detail)continue;const k=new Kit(b,root);HALLS[b.id](k);
-  k.wall=k.mesh(false,M.wall);k.glass=k.mesh(true,M.glass);k.p=null;pick.push(k.wall,k.glass);all.set(b,k)}
+  k.wall=k.mesh(false,M.wall);k.glass=k.mesh(true,M.glass);k.p=null;pick.push(k.wall,k.glass);all.set(b,k);
+  /* 大樓外的坡道和店面：選樓層時不剖開、不隱藏 */
+  if(k.base){pick.push(k.base.mesh(false,M.wall),k.base.mesh(true,M.glass));k.base=null}}
  const slab=(poly,y0,y1,mat,o)=>{const g=new THREE.ExtrudeGeometry(new THREE.Shape(poly.map(q=>new THREE.Vector2(q[0],-q[1]))),{depth:y1-y0,bevelEnabled:false});g.rotateX(-Math.PI/2);const e=new THREE.Mesh(g,mat);e.position.y=y0;Object.assign(e,o);mark.add(e)};
  /* 選樓層：切開上方、亮起該層、上方留半透明輪廓。做法和舍我樓一致 */
  const select=(sel,boxed)=>{for(const e of mark.children)e.geometry.dispose();mark.clear();
   for(const k of all.values()){k.wall.material=M.wall;k.glass.material=M.glass;for(const s of[k.wall,k.glass,...k.signs])s.visible=true}
   const k=sel&&all.get(sel.b),f=sel&&sel.f;if(!k||!f)return;const h=k.h,y0=k.y0;
-  if(f<0){for(const s of[k.wall,k.glass,...k.signs])s.visible=false;for(const{poly,f0,f1}of k.vols)slab(poly,(f0-1)*h,f1*h,GHOST);slab(k.b.poly,f*h,(f+1)*h-.2,HOTX,{renderOrder:5});return}
+  if(f<0){for(const s of[k.wall,k.glass,...k.signs])s.visible=false;for(const{poly,f0,f1}of k.vols)slab(poly,y0+(f0-1)*h,y0+f1*h,GHOST);slab(k.b.poly,y0+f*h,y0+(f+1)*h-.2,HOTX,{renderOrder:5});return}
   M.clip.constant=y0+f*h+Y;const[nx,nz,d]=k.keep||[1,0,-1e6];M.keep.normal.set(nx,0,nz);M.keep.constant=d;k.wall.material=M.wallCut;k.glass.material=M.glassCut;for(const s of k.signs)s.visible=s.userData.y1<=y0+f*h;
   for(const{poly,f0,f1}of k.vols){if(f>=f0&&f<=f1)slab(inset(poly,.5),y0+(f-1)*h+.06,y0+f*h-.25,boxed?HOTS:HOT);if(f1>f)slab(poly,y0+Math.max(f,f0-1)*h+.05,y0+f1*h,GHOST)}};
  const night=on=>{for(const m of[M.glass,M.glassCut])m.emissiveIntensity=on?.75:0};
