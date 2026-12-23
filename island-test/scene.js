@@ -40,11 +40,11 @@ export async function build3D(data,app,ui){
  const {lab,pin,drawTags}=createLabels(data,cam,document.getElementById('tags'),ui);
 
  /* 遠看不到的細節（窗框、欄杆、樹籬）：離中心太遠就不畫，預設 420 公尺，舍我樓的窗框最多最細，280 公尺外就看不到。鏡頭越低，遠處越容易被擋住，所以周邊房屋的距離跟著縮短；手機環繞時全部再縮短，守住 30 萬個三角形 */
- const fine=[[shewo.origin.x,shewo.origin.z,shewo.fine,280],[214,24,comm.fine],...north.fine],lod=()=>{const lite=thumb.matches&&touring();for(const[x,z,L,far=420,from=0,low=.4]of fine){const v=Math.hypot(cam.position.x-x,cam.position.y,cam.position.z-z),k=far<=420?lite?.5:ground?.55:1:ground?low:Math.min(1,.4+cam.position.y/840)*(lite?.5:1),on=v<far*k&&v>=from*k;for(const e of L)e.visible=on}};
+ const fine=[[shewo.origin.x,shewo.origin.z,shewo.fine,280],[214,24,comm.fine],...north.fine],lod=()=>{const lite=thumb.matches&&roaming();for(const[x,z,L,far=420,from=0,low=.4]of fine){const v=Math.hypot(cam.position.x-x,cam.position.y,cam.position.z-z),k=far<=420?lite?.5:ground?.55:1:ground?low:Math.min(1,.4+cam.position.y/840)*(lite?.5:1),on=v<far*k&&v>=from*k;for(const e of L)e.visible=on}};
  let W=1,H=1,oy=0,oyTo=0,until=0,fly=null,raf=0,way=null;
  const free=()=>Math.max(220,innerHeight-app.pad.top-app.pad.bottom);
- /* 環繞只在搜尋框開著時進行；手機每秒畫 30 次就好，省電也不影響打字 */
- const thumb=matchMedia('(pointer:coarse)'),touring=()=>!!app.tour&&!still.matches;let last=0,first=true,round=false;ctl.autoRotateSpeed=60/LAP;
+ /* 環繞只在搜尋框開著時進行；手機每秒畫 30 次就好，省電也不影響打字。app.hold 是暫停（大樓清單開著），鏡頭留在原處，關掉後接著轉 */
+ const thumb=matchMedia('(pointer:coarse)'),roaming=()=>!!app.tour&&!still.matches,touring=()=>roaming()&&!app.hold;let last=0,first=true,round=false;ctl.autoRotateSpeed=60/LAP;
  const frame=now=>{raf=0;ctl.autoRotate=touring()&&!fly;if(ctl.autoRotate&&thumb.matches&&now-last<30)return wake(0);
   const dt=Math.min(.1,(now-last)/1000);last=now;
   if(fly){const t=Math.min(1,(now-fly.t)/fly.d),k=t<.5?4*t**3:1-((2-2*t)**3)/2;ctl.target.lerpVectors(fly.a,fly.b,k);cam.position.lerpVectors(fly.c,fly.e,k);if(t>=1)fly=null;until=now+300}
@@ -63,8 +63,8 @@ export async function build3D(data,app,ui){
   fly={t:performance.now(),d:still.matches?1:1300,a:ctl.target.clone(),b,c:cam.position.clone(),e};first=false;wake()};
  const wide=()=>{const k=Math.max(1,1.15/Math.min(1.6,innerWidth/(innerHeight*.62)));return k};
  /* 開著搜尋框就飛到環繞高度，從目前的方向接著繞；要求減少動態的裝置維持靜止的俯瞰 */
- const home=()=>{if(!touring())return rest0();const s=innerWidth<900?SKY.phone:SKY.desk;go(HUB[0],0,HUB[1],s.r,first?s.az:ctl.getAzimuthalAngle(),s.pol)};
- const tour=()=>{const t=touring();if(t&&!round)focus();round=t;wake()};
+ const home=()=>{if(!roaming())return rest0();const s=innerWidth<900?SKY.phone:SKY.desk;go(HUB[0],0,HUB[1],s.r,first?s.az:ctl.getAzimuthalAngle(),s.pol)};
+ const tour=()=>{const t=roaming();if(t&&!round)focus();round=t;wake()};
  const rest0=()=>innerWidth<900?go(-75,0,25,1010,-1.05,.7):go(-20,0,95,760,.2,.84);
  let roomBox=null;
  const paint=()=>{
@@ -86,7 +86,7 @@ export async function build3D(data,app,ui){
  const focus=()=>{lens(38);const s=app.sel,b=s&&s.b;shadowAt(...(b?[b.detail?shewo.origin.x:b.cx,b.detail?shewo.origin.z:b.cz,b.detail?72:95]:[-40,70,420]));
   if(!s)return home();
   if(b.detail&&!(s.f<0)&&!/^S10[123]$/.test(s.code||''))return preset(s.f?'cutaway':'overview');
-  const y=s.f==null?b.top*.45:s.f>0?b.y0+(s.f-.5)*b.h:s.f*b.h*.6;
+  const y=s.f==null?b.top*.45:s.f>0?b.y0+(s.f-.5)*b.h:b.y0+s.f*b.h*.6;
   go(b.cx,y,b.cz,(s.f==null?200:165)*Math.max(1,wide()*.9),AZ[b.id]??-.45,s.f<0?.85:1.05)};
  /* 路線：從起點畫到大樓旁。鏡頭轉到「往前走就是往畫面上方」 */
  const glow=(c,o=1)=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.55,depthTest:false,transparent:true,opacity:o}),RED=glow(0xe8114f,.92),BLUE=glow(0x1769d2),WHITE=glow(0xffffff);
@@ -102,6 +102,8 @@ export async function build3D(data,app,ui){
  /* 點選大樓 */
  let dn=null;const ray=new THREE.Raycaster();
  r.domElement.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY,performance.now()];ui.touchMap()});
+ /* 滾輪和觸控板縮放也算碰到地圖，不然會邊繞邊拉近，低空穿過大樓 */
+ r.domElement.addEventListener('wheel',()=>ui.touchMap(),{passive:true});
  r.domElement.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>7||performance.now()-dn[2]>500)return;
   ray.setFromCamera({x:e.clientX/W*2-1,y:1-e.clientY/H*2},cam);const h=ray.intersectObjects([...pick,terrain])[0];
   if(h&&h.object.userData.site)ui.showMsg('廣電大樓',GONE+data.site.constructionNote);else if(h&&h.object.userData.b)ui.showB(h.object.userData.b)});

@@ -1,6 +1,7 @@
 import {archHole} from '../scene/batch.js';
 import {bays,inset} from '../scene/massing.js';
 import {plantBushes} from '../scene/site.js';
+import {adFront} from './adfront.js';
 
 /* 舍我樓以外 11 棟的外觀。依官網各棟配圖和維基共享照片肉眼核對後重建。
    尺寸從畫面比例估計；照片沒拍到的面沿用同棟的窗型，標「推估」。
@@ -15,24 +16,40 @@ const archPane=(F,{p,d},g,fr,cols,rows)=>{const u0=p[0][0],u1=p[1][0],v0=p[0][1]
  for(let i=1;i<cols;i++){const u=u0+(u1-u0)*i/cols,r=(u1-u0)/2;F.rect(fr,u-.04,u+.04,v0,s+Math.sqrt(Math.max(0,r*r-(u-u0-r)**2)),d-.05)}
  for(let i=0;i<=rows;i++){const v=v0+(s-v0)*i/rows;F.rect(fr,u0,u1,v-.04,v+.04,d-.05)}};
 
+/* 上緣是淺弧形的窗洞 */
+const segHole=(a,c,v,s,h,d)=>{const p=[[a,v],[c,v]];for(let i=0;i<=8;i++){const t=i/4-1;p.push([(a+c)/2-(c-a)/2*t,s+h*(1-t*t)])}return{p,d}};
+/* 一塊長方形量體的正面和左右側面 */
+const wing=(k,F,u0,u1,w0,w1)=>{const[,right,front,left]=k.faces(F.plan(u0,u1,w0,w1));return{front,right,left}};
+
 export const HALLS={
- /* 新聞大廈：鮭魚色牆、藍綠長窗、每格一道直柱；上方兩層內縮、斜簷；旁邊有玻璃電梯塔。
-    蓋在一整面粉紅擋土牆上（2025 年 4 月街景），一樓比木柵路高約 7.5 公尺；高度和樓梯位置是估計 */
- J(k){const{b}=k,F=k.vol(b.poly,1,3),S=F[7],H=k.y(4);
-  for(let f=1;f<=3;f++)for(const w of F)w.L>9?ribbon(w,'salmon',k.y(f),k.h,{bay:4.16,cols:3,rows:2,a:.85,c:3.2}):w.rect('salmon',0,w.L,k.y(f),k.y(f+1),0);
-  for(let i=0;i<=10;i++){const u=Math.min(Math.max(S.L*i/10,.2),S.L-.2);S.box('salmonD',u-.2,u+.2,0,H+.7,-.3,0)}
-  k.roof('salmon',b.poly,H,.7);
+ /* 新聞大廈：依 2025 年 4 月街景，三層連續藍綠玻璃夾棕粉色樓板帶，每格上方有短托座；左段一樓玻璃較高，中間是直書樓名的牆。
+    上方兩層內縮、斜簷。東端是透空的樓梯塔，中間一道淺綠板，兩側平台錯開半層（2017 年街景）。
+    蓋在一整面粉紅擋土牆上，一樓比木柵路高約 7.5 公尺；高度和樓梯位置是估計 */
+ J(k){const{b}=k,F=k.vol(b.poly,1,3),S=F[7],H=k.y(4),A=14.4,B=18.2;
+  /* 一段長窗：每格一窄三寬，上下兩排 */
+  const strip=(w,f,u0,u1,{tall,arm=true}={})=>{const v=k.y(f),a=v+(tall?.1:.75),c=v+3.3,n=tall?3:2;w.rect('terra',u0,u1,v,a,0);w.box('terra',u0,u1,c,v+k.h+(f<3?.75:0),-.24,0);
+   for(const[s,e]of bays(u0,u1,4.16)){const x=[0,.13,.42,.71,1].map(t=>s+(e-s)*t);for(let i=0;i<4;i++){for(let j=0;j<n;j++)w.rect('g_sky',x[i],x[i+1],a+(c-a)*j/n,a+(c-a)*(j+1)/n,.08);w.rect('frame',x[i],x[i]+.08,a,c,.03)}
+    if(arm)w.box('terraD',s-.2+(s?0:.2),s+.2,c+.1,c+.85,-.6,-.2)}
+   for(let j=0;j<=n;j++)w.rect('frame',u0,u1,a+(c-a-.08)*j/n,a+(c-a-.08)*j/n+.08,.03)};
+  for(let f=1;f<=3;f++)for(const w of F){if(w===S){if(f===1){strip(S,1,0,A,{tall:true});strip(S,1,B,S.L)}else strip(S,f,0,S.L)}else if(w===F[6])strip(w,f,0,w.L);else w.L>9?ribbon(w,'terra',k.y(f),k.h,{bay:4.16,cols:3,rows:2,a:.85,c:3.2,g:'g_sky'}):w.rect('terra',0,w.L,k.y(f),k.y(f+1),0)}
+  k.roof('terra',b.poly,H,.45);S.box('steel',0,S.L,H+.95,H+1.01,-.03,.03,true);
   const up=S.plan(20.5,40,3,24),U=k.vol(up,4,5),T=k.top;
-  for(let f=4;f<=5;f++)for(const w of U)ribbon(w,'salmon',k.y(f),k.h,{bay:3.9,pier:.7,cols:3,rows:2,a:1,c:2.8});
+  for(let f=4;f<=5;f++)for(const w of U)ribbon(w,'terra',k.y(f),k.h,{bay:3.9,pier:.7,cols:3,rows:2,a:1,c:2.8,g:'g_sky'});
   for(const w of U)for(const[s]of[...bays(0,w.L,3.9),[w.L]]){const u=Math.min(Math.max(s,.25),w.L-.25);w.box('pale',u-.22,u+.22,H,T,-.25,0)}
-  k.eave('salmonD',up,T,1.4,.45,1);S.box('white',31,35,T+.4,T+2.8,8,12,true);k.acs(S,9,6,H,6);
-  /* 直書樓名的灰色面板 */
-  S.box('shade',14.2,17,k.y0,k.y0+4,-.45,0);k.sign(S,'新聞大廈',{u:15.6,v:k.y0+2.1,w:-.5,s:.62,gap:.85,down:true});
-  const L=S.plan(42.9,47.9,3.5,8.5);k.lift(L,k.y0+15.4,'white');
-  for(const[y,o,t]of[[k.y0+11.6,.9,.35],[k.y0+15.4,1.2,.5]]){k.eave('white',L,y,o,t,.1);k.flat('white',L,y,-1)}
-  /* 擋土牆：五層往內收，每層頂上一道灰綠色壓條；其他三面是直牆 */
+  k.eave('terraD',up,T,1.4,.45,1);k.hut(S,31,35,8,12,T+.4,2.4,'white');k.acs(S,3,8,H,7);k.acs(S,3,12,H,5);
+  /* 直書樓名的牆 */
+  S.box('plaque',A,B,k.y0-.3,k.y(1)+3.3,-.35,0);S.box('terra',A,B,k.y(1)+3.3,k.y(2)+.75,-.24,0);k.sign(S,'新聞大廈',{u:(A+B)/2,v:k.y0+1.75,w:-.4,s:.6,gap:.82,down:true});
+  /* 樓梯塔：R 是朝前校門的那一面 */
+  {const p=S.plan(42.9,47.9,3.5,8.5),[,R,N]=k.faces(p),y=k.y0,h=y+15.4,m=1.7,n=3.3;
+   for(const w of k.faces(p))w.rect('rockpink',0,w.L,0,y,0);
+   R.box('mint',m,n,y,h,-.08,1.6,true);for(let v=y+1.15;v<h;v+=1.15)R.rect('slate',m,n,v-.03,v+.03,-.1);R.box('shade',m,n,y,h,1.6,4.8);
+   for(const u of[0,4.75])for(const w of[0,4.75])R.box('pale',u,u+.25,y,h+2.2,w,w+.25,true);
+   for(const[u0,u1,o]of[[0,m,0],[n,5,1.8]])for(let v=y+o;v<h-1;v+=k.h){R.box('conc',u0,u1,v-.28,v,0,5,true);for(const q of[0,4.9])R.box('mint',u0,u1,v+.1,v+.8,q,q+.1,true);R.box('white',u0,u1,v+1,v+1.06,0,.06,true);
+    const s=u0?4.9:0;R.box('mint',s,s+.1,v+.1,v+.8,0,5,true)}
+   k.eave('white',p,h,.9,.35,.1);k.flat('shade',p,h-.02,-1);k.eave('white',p,h+2.2,1.2,.45,.1);k.flat('shade',p,h+2.18,-1);for(const w of k.faces(inset(p,1)))w.rect('pale',0,w.L,h+.35,h+2.2,0);for(const u of[1.6,3.2])for(const w of[R,N])w.box('white',u,u+.2,h+.35,h+2.2,-.7,-.5,true)}
+  /* 擋土牆：五層往內收，每層頂上一道灰綠色壓條、中間一道較淺的線；其他三面是直牆 */
   {const y=k.y0,p=inset(b.poly,-2.4),n=5,h=y/n,u0=-2.6,u1=S.L+7.5;k.ring('rockpink',p,p,0,y,[1,0]);k.flat('deck',p,y-.02);
-   for(let i=0;i<n;i++){const w=-6.4+i*.75,e=u1-(i*.5);S.quad('rockpink',[[u0,h*i,w],[e,h*i,w],[e,h*(i+1),w+.3],[u0,h*(i+1),w+.3]],[0,0,1]);S.box('mosaicG',u0,e+.1,h*(i+1)-.22,h*(i+1),w+.12,w+.8);for(const[u,d]of[[u0,-1],[e,1]])S.quad('rockpink',[[u,h*i,w],[u,h*i,3],[u,h*(i+1),3],[u,h*(i+1),w+.3]],[d,0,0])}
+   for(let i=0;i<n;i++){const w=-6.4+i*.75,e=u1-(i*.5);S.quad('rockpink',[[u0,h*i,w],[e,h*i,w],[e,h*(i+1),w+.3],[u0,h*(i+1),w+.3]],[0,0,1]);S.box('mosaicG',u0,e+.1,h*(i+1)-.22,h*(i+1),w+.12,w+.8);S.quad('sage',[[u0,h*(i+.42),w+.1],[e,h*(i+.42),w+.1],[e,h*(i+.58),w+.15],[u0,h*(i+.58),w+.15]],[0,0,1]);for(const[u,d]of[[u0,-1],[e,1]])S.quad('rockpink',[[u,h*i,w],[u,h*i,3],[u,h*(i+1),3],[u,h*(i+1),w+.3]],[d,0,0])}
    S.quad('deck',[[u0,y-.03,-3.2],[u1-2,y-.03,-3.2],[u1-2,y-.03,3],[u0,y-.03,3]],[0,1,0]);for(const v of[.55,1.05])S.box('white',u0,u1-2.2,y+v,y+v+.05,-3,-2.95,true);
    const m=40,a=u1-2,t=.3,r=y/m;for(let i=0;i<m;i++){const v=y-r*(i+1),x=a+t*i;S.quad('ash',[[x,v,-.4],[x,v,2],[x,v+r,2],[x,v+r,-.4]],[1,0,0]);S.quad('pale',[[x,v,-.4],[x+t,v,-.4],[x+t,v,2],[x,v,2]],[0,1,0])}
    for(const w of[-.4,2])for(const d of[1,-1])S.quad('rockpink',[[a,0,w],[a+t*m,0,w],[a+t*m,.3,w],[a,y+.3,w]],[0,0,d]);for(const w of[-.35,1.95])S.quad('steel',[[a,y+.95,w],[a+t*m,.95,w],[a+t*m,1.01,w],[a,y+1.01,w]],[0,0,1])}},
@@ -47,13 +64,27 @@ export const HALLS={
   S.box('white',1,19.6,T+1.3,T+6.2,.5,.9,true);for(let u=1.6;u<19.6;u+=3.3)S.box('steel',u,u+.15,T,T+1.3,.6,.8,true);
   k.sign(S,'世新大學',{u:10.3,v:T+3.75,w:.42,s:3.4,gap:4.1,color:'#a3201f'});k.acs(S,15,3,T,6)},
 
- /* 行政大樓：白色挑簷、深直柱夾通高玻璃；端牆有玻璃長窗和直書樓名 */
- AD(k){const{b}=k,F=k.vol(b.poly,1,3),[NW,NE,SE,SW]=F,T=k.top;
-  SW.row('white',0,SW.L,0,3,[[13.2,18.2]],.05,2.9,{d:1.6,cols:3,g:'g_dark',rev:'shade'});SW.row('white',0,SW.L,3,T,[[13.9,18]],3.2,12.5,{cols:5,rows:7,g:'g_deep'});
-  k.sign(SW,'行政大樓',{u:11.3,v:7.6,s:1.05,gap:2.2,down:true,color:'#a8211f'});
-  for(const w of[SE,NW]){punched(w,'white',0,3.4,{bay:3.1,wide:2.4,a:.3,c:3,d:1.3,rev:'shade',g:'g_dark'});w.row('white',0,w.L,3.4,T,bays(.5,w.L-.5,3.1).map(([s,e])=>[s+.4,e-.4]),3.7,12.5,{d:.95,cols:2,rows:6,g:'g_deep'})}
-  for(let f=1;f<=3;f++)punched(NE,'white',k.y(f),k.h,{bay:4.6,wide:2,a:1.2,c:3.2});
-  k.eave('white',b.poly,T,1.7,1.1);SE.box('white',32,39.5,3,3.4,-5,0);for(const u of[32.3,38.9])SE.box('white',u,u+.35,0,3,-4.8,-4.45,true);k.acs(SE,14,8,T+1.1,5);k.tank(SE,30,11,T+1.1)},
+ /* 行政大樓：依 2017、2018 年街景。白色大挑簷，底面往外往上斜；粗柱之間上面是整面格子玻璃、下面是兩排窗；門口是懸挑雨庇，前面有磚砌花台。
+    西南端左邊三分之一往外凸、貼橫向白板，中間白牆直書樓名。屋頂的太陽能板對照衛星影像。格數、深度是估計；西北面和東北面是推估。
+    整棟蓋在高台上，1 樓比下層路高一層多。這裡先當作在平地畫，最後一起抬高；坡道和下層店面在 adfront.js */
+ AD(k){const Y0=k.y0;k.y0=0;const{b}=k,F=k.vol(b.poly,1,3),[NW,NE,SE,SW]=F,L=SE.L,bay=L/9,top=11.9,ed=14,mid=4.3,pane={cols:5,rows:7,g:'g_sky',d:.3},low={cols:5,rows:2,g:'g_deep',d:.3};
+  for(const w of[SE,NW]){const B=bays(0,w.L,bay),cut=(i,j)=>B.slice(i,j).map(([s,e])=>[s+.55,e-.55]);
+   w.row('white',0,w.L,mid,top,cut(0,9),4.7,11.5,pane);
+   if(w===SE){w.row('white',0,4*bay,0,mid,cut(0,4),1,3.6,low);w.row('white',4*bay,6*bay,0,mid,cut(4,6),.1,3.3,{d:2.6,cols:4,g:'g_dark',rev:'pale'});w.row('white',6*bay,L,0,mid,cut(6,9),1,3.6,low)}else w.row('white',0,w.L,0,mid,cut(0,9),1,3.6,low);
+   for(const u of[...B.map(([s])=>s),w.L])w.box('white',Math.max(0,u-.45),Math.min(w.L,u+.45),0,top+.5,-.6,0)}
+  for(let f=1;f<=3;f++)punched(NE,'white',k.y(f),k.h,{bay:4.6,wide:2,a:1.1,c:2.9});
+  {const n=6.2,{front:A,right:R,left:Z}=wing(k,SW,0,n,-1.8,0);for(const w of[A,R,Z]){w.rect('white',0,w.L,0,13.3,0);for(let v=.8;v<13.2;v+=.8)w.rect('shade',0,w.L,v,v+.04,-.01)}
+   SW.row('white',n,SW.L,0,mid,[[13.1,16.9]],1,3.6,{...low,cols:4});SW.row('white',n,SW.L,mid,top,[[13.1,16.9]],4.9,11.3,{...pane,rows:8});SW.box('white',SW.L-.9,SW.L,0,top+.5,-.6,0);
+   k.sign(SW,'行政大樓',{u:10.6,v:7.4,s:.95,gap:1.75,down:true,color:'#a8211f'})}
+  k.eave('white',b.poly,ed,2.6,.7,ed-top);
+  /* 雨庇和花台 */
+  {const c0=4*bay-.3,c1=6*bay+1.2,bush=[];SE.box('white',c0,c1,3.5,4.7,-6.2,0);k.sign(SE,'行政大樓',{u:c1-3.2,v:4.15,w:-6.25,s:.72,gap:1.05,color:'#5b4a63'});SE.box('ash',c0,c1,0,.3,-3.4,-.6);
+   for(const[s,e]of[[.4,c0-.8],[c1+.8,L-.4]]){SE.box('brick',s,e,0,.8,-2.9,-1.3,true);SE.box('ash',s-.05,e+.05,.8,.92,-2.95,-1.25);SE.quad('hedge',[[s+.2,.95,-2.7],[e-.2,.95,-2.7],[e-.2,.95,-1.5],[s+.2,.95,-1.5]],[0,1,0]);
+    for(let u=s+1;u<e-.6;u+=2.2){const[x,,z]=SE.at(u,0,-2.1);bush.push([x,Y0+.95,z,.46,'#4f6a3a'])}}
+   k.y0=Y0;k.base=new k.constructor(b,k.root);bush.push(...adFront(k.base,b.poly,bays));
+   let seed=17;plantBushes(k.root,bush,()=>(seed=(seed*16807)%2147483647)/2147483647)}
+  const R=ed+.7;k.pv(SE,1,L-1,.6,7.4,R,3);k.pv(SE,14,L-1,12,17.5,R,2);k.hut(SE,20,26.5,8.3,11.6,R,2.1,'pale','creamR');k.acs(SE,2,9.5,R,7);k.acs(SE,2,13,R,6);k.tank(SE,5,16,R);
+  for(const q of Object.values(k.p.m))for(let i=1;i<q.p.length;i+=3)q.p[i]+=Y0;for(const s of k.signs){s.position.y+=Y0;s.userData.y1+=Y0}},
 
  /* 通識大樓：白牆，陽台和藍綠窗一格隔一格，灰色平簷。東南面依 2017 年街景：八格，最左邊是窗，樓名直書在窗間的牆上；其他面是推估 */
  G(k){const{b}=k,F=k.vol(b.poly,1,7),[NW,NE,SE,SW]=F,T=k.top,deep={d:1.5,g:'g_dark',rev:'shade',fr:'steel'};
@@ -62,7 +93,7 @@ export const HALLS={
    SE.row('whiteP',0,SE.L,v,v+k.h,Array.from({length:8},(_,i)=>{const s=i*4.6,e=i<7?s+4.6:SE.L-.3;return g?[s+.3,e-.3,{g:'g_dark',cols:3}]:i%2?[s+.25,e-.25,deep]:[s+.4,e-.4,{cols:3}]}),v+(g?.35:1.05),v+3.1);
    SW.row('whiteP',0,SW.L,v,v+k.h,[[7.6,11.9]],v+1.05,v+3,{cols:3});ribbon(NE,'whiteP',v,k.h,{u0:.6,u1:NE.L-.6,bay:1.18,pier:.16,cols:1,a:1.05,c:3});for(const u of[0,NE.L-.6])NE.rect('whiteP',u,u+.6,v,v+k.h,0)}
   const R=T+1;k.eave('shade',b.poly,T,.7,1,.25);k.sign(SE,'通識大樓',{u:2.3,v:(k.y(7)+k.y(4))/2+.28,s:1.2,gap:3.6,down:true,color:'#55585a',font:'700 200px "Noto Serif TC","DFKai-SB",serif'});
-  SE.box('brick',1,SE.L-9,0,.9,-2.2,-1.2,true);k.tank(SE,8,6,R);k.tank(SE,11,6,R);k.acs(SE,20,5,R,7);SE.box('whiteP',28,34,R,R+2.4,3,9,true)},
+  SE.box('brick',1,SE.L-9,0,.9,-2.2,-1.2,true);k.pv(SE,1,SE.L-1,.5,5.6,R,3);k.pv(SE,1,SE.L-1,7,12,R,3)},
 
  /* 圖書館：白色小磚、厚挑簷、頂樓拱窗，外掛折返樓梯。拱窗和樓梯放在西南面是推估 */
  L(k){const{b}=k,F=k.vol(b.poly,1,6),SW=F[3],T=k.top;
@@ -77,7 +108,8 @@ export const HALLS={
    const[x,y]=up?[c,c+3]:[a-3,a];SW.box(q,x,y,n-.3,n+1.15,o,o+.2,true);SW.box('deck',x,y,n-.3,n,o+.2,0);SW.box(q,up?y-.2:x,up?y:x+.2,n-.3,n+1.15,o+.2,0)}
   for(const u of[a-2.9,c+2.6])SW.box(q,u,u+.3,0,k.y(6),o+.05,o+.35,true);
   const A=k.vol(b.low,1,b.lowN);for(let f=1;f<=b.lowN;f++)for(const w of A)punched(w,'tileW',k.y(f),k.h,{bay:3.7,wide:2.2,cols:3});k.roof('tileW',b.low,k.y(b.lowN+1),.9);
-  k.tank(SW,30,8,T+1.5);k.tank(SW,30,11,T+1.5);k.acs(SW,12,14,T+1.5,6);
+  /* 屋頂：靠東北的一半和東南邊一條是太陽能板，西半邊是水塔和設備 */
+  {const R=T+1.5;k.pv(SW,3,29,18.5,35.5,R,7);k.pv(SW,31.5,35.5,2,34,R,2);k.hut(SW,20,27,11,16,R,2.2,'pale','creamR');for(const[u,w]of[[4,5],[7,5],[4,9],[13,4]])k.tank(SW,u,w,R);k.acs(SW,11,8,R,5)}
   /* 入口的紅磚電梯塔，在行政大樓和通識大樓之間，金字直書「圖書館」。2017 年街景用兩個站位定位，誤差約 5 公尺 */
   const E=[[-189.6,-14.9],[-186.4,-16.7],[-184.6,-13.5],[-187.8,-11.7]],Z=k.faces(E)[2],h=17.5;k.lift(E,h,'brickO',3.4);k.eave('brickO',E,h,.5,.35,.1);k.sign(Z,'圖書館',{u:Z.L/2,v:h-5.2,w:-.05,s:1.5,gap:2.7,down:true,color:'#c39a48'})},
 
@@ -125,31 +157,51 @@ export const HALLS={
    N.box('pale',a-1.2,c+1.2,C,C+2.3,-5,0);
    porch(N,a-2,c+2,-7)}
   const X=k.faces(W.plan(W.L*.15,W.L*.85,5,27));for(const w of X){w.rect('white',0,w.L,T+1.3,T+6.3,0);for(const[s]of bays(0,w.L,5.4))w.rect('shade',s,s+.1,T+1.3,T+6.3,-.02);w.rect('shade',0,w.L,T+6.1,T+6.3,-.03)}
-  k.flat('pale',W.plan(W.L*.15,W.L*.85,5,27),T+6.3);},
+  k.flat('pale',W.plan(W.L*.15,W.L*.85,5,27),T+6.3);
+  /* 箱體上的兩大片太陽能板，兩端是機房和冷卻水塔 */
+  {const a=W.L*.15,c=W.L*.85,y=T+6.3;for(const[p,q]of[[6,15.3],[16.7,26]])k.pv(W,a+(c-a)*.3,c-.8,p,q,y,5);k.hut(W,a+1.5,a+8,12,20,y,2.4,'pale','creamR');k.acs(W,c+1.5,7,T+1.9,4);for(const w of[12,16,20])k.tank(W,c+4,w,T+1.9,1.4)}},
 
- /* 傳播大廈：淺灰石板、咖啡色窗框、三層高拱窗、頂樓一排拱窗。
-    正面和門廊朝東。朝操場的西面和北側入口依 2025 年街景：白方磚、四排寬窗、一樓兩個大拱窗、酒紅直布條 */
- C(k){const{b}=k,F=k.vol(b.poly,1,6),E=F[5],W=F[7],L=E.L,T=k.top,Y=k.y(6),o={g:'g_brown',fr:'brown'},m=(L-6)/2;
+ /* 傳播大廈：淺灰石板、咖啡色窗框、三層高拱窗、頂樓一排拱窗。正面和門廊朝東。
+    西面和北側入口依 2017、2025 年街景：分三段，中段內凹、南段往外凸也高一點；五樓淺弧窗、六樓雙拱窗；屋頂有高起的白色機房。
+    南端另有矮一截、約四層高的量體，OSM 沒有畫，東西向長度和南面窗型是推估 */
+ C(k){const{b}=k,F=k.vol(b.poly,1,6),E=F[5],S=F[6],W=F[7],L=E.L,T=k.top,Y=k.y(6),o={g:'g_brown',fr:'brown'},m=(L-6)/2;
   for(const w of F){if(w===W)continue;const n=w.L<9?1:Math.round(w.L/2.6),hs=bays(.3,w.L-.3,(w.L-.6)/n).map(([s,e])=>archHole((s+e)/2-.75,(s+e)/2+.75,Y+.8,Y+2,.25,8));
-   w.panel('stone',0,w.L,Y,T,hs);for(const h of hs)archPane(w,h,'g_brown','brown',2,2);w.box('stone',0,w.L,Y-.35,Y+.15,-.35,0);
-   if(w!==E)for(let f=w===F[0]?2:1;f<=5;f++)punched(w,'stone',k.y(f),k.h,{...o,bay:w.L<9?w.L:3.7,wide:w===F[0]?2.8:1.9,a:1,c:2.8,rows:2,cols:w===F[0]?3:2})}
-  {const A=F[0];A.row('stone',0,A.L,0,k.y(2),[[.7,A.L-.7]],.1,3.3,{...o,d:.5,cols:6,rows:3,g:'g_dark',rev:'shade'});A.box('tileW',-.3,A.L+.8,3.5,4.15,-2.4,0)}
-  {const C=[4,8.6,13.1,17.6],N=[28,31];
-   const hi=[...C.map(u=>archHole(u-1.25,u+1.25,Y+.6,Y+1.7,.3,10)),...N.map(u=>archHole(u-.6,u+.6,Y+.8,Y+1.9,.3,8))];W.panel('tileW',0,W.L,Y,T,hi);hi.forEach((h,i)=>archPane(W,h,'g_brown','brown',i<4?4:2,2));
-   for(let f=2;f<=5;f++)W.row('tileW',0,W.L,k.y(f),k.y(f+1),[...C.map(u=>[u-1.35,u+1.35,{cols:4}]),...N.map(u=>[u-.6,u+.6])],k.y(f)+.9,k.y(f)+2.75,{...o,rows:2,d:.25});
-   const lo=[...C.slice(0,2).map(u=>archHole(u-1.75,u+1.75,.35,1.55,.35,14)),...[...C.slice(2).map(u=>[u-1.35,u+1.35]),...N.map(u=>[u-.6,u+.6])].map(([a,c])=>({p:[[a,.9],[c,.9],[c,2.75],[a,2.75]],d:.25}))];W.panel('tileW',0,W.L,0,k.y(2),lo);
-   for(const h of lo.slice(0,2))archPane(W,h,'g_dark','brown',5,2);for(const h of lo.slice(2))W.win(h.p[0][0],h.p[1][0],.9,2.75,{...o,rows:2,d:.25,cols:h.p[1][0]-h.p[0][0]>2?4:2});
-   W.box('tileW',0,W.L,T-.45,T,-.3,0);W.box('maroon',21,23.6,k.y(2)+.6,Y+2.2,-.12,0)}
+   const st=w===F[0]?'tileW':'stone';w.panel(st,0,w.L,Y,T,hs);for(const h of hs)archPane(w,h,'g_brown','brown',2,2);w.box(st,0,w.L,Y-.35,Y+.15,-.35,0);
+   if(w!==E)for(let f=w===F[0]?2:1;f<=5;f++)punched(w,st,k.y(f),k.h,{...o,bay:w.L<9?w.L:3.7,wide:w===F[0]?2.8:1.9,a:1,c:3.3,rows:2,cols:w===F[0]?3:2})}
+  {const A=F[0];A.row('tileW',0,A.L,0,k.y(2),[[.7,A.L-.7]],.1,3.8,{...o,d:.5,cols:6,rows:3,g:'g_dark',rev:'shade'});A.box('tileW',-.3,A.L+.8,4,4.6,-2.4,0)}
+  /* 西面三段：A 北段、B 內凹的中段、C 外凸的南段。a、c 是分界 */
+  const a=12,c=24.2,IN=.8,OUT=-1.1,q='tileW';
+  {const A=wing(k,W,0,a,0,3),B=wing(k,W,a,c,IN,3),C=wing(k,W,c,W.L,OUT,3),big=[3.7,9],one=[14.2-a,18.5-a],two=[29.1-c,30.9-c],pick=(u,r,x)=>u.map(v=>[v-r,v+r,x]);
+   for(let f=1;f<=5;f++){const v=k.y(f),e=v+k.h,lo=v+.95,hi=v+3.35,O={...o,rows:2,d:.25};
+    if(f>1&&f<5)A.front.row(q,0,a,v,e,pick(big,1.45),lo,hi,{...O,cols:4});
+    B.front.row(q,0,c-a,v,e,pick(one,1.35),lo,hi,{...O,cols:4});C.front.row(q,0,C.front.L,v,e,pick(two,.65),lo,hi,O);
+    C.left.row(q,2.1,4.1,v,e,[[2.7,3.6]],lo,hi,{...O,cols:1})}
+   const holes=(w,v0,v1,hs,g,x,y)=>{w.panel(q,0,w.L,v0,v1,hs);for(const h of hs)archPane(w,h,g,'brown',x,y)};
+   holes(A.front,0,k.y(2),big.map(u=>archHole(u-1.75,u+1.75,.35,2.05,.35,14)),'g_dark',5,2);
+   {const v=k.y(5),h=big.map(u=>segHole(u-1.45,u+1.45,v+.95,v+2.6,.75,.25));A.front.panel(q,0,a,v,Y,h);for(const{p,d}of h){A.front.quad('g_brown',p.map(z=>[z[0],z[1],d]),[0,0,1]);for(let i=0;i<=4;i++){const u=p[0][0]+2.82*i/4,t=(i-2)/2;A.front.rect('brown',u,u+.08,v+.95,v+2.6+.75*(1-t*t),d-.05)}for(const y of[.95,2.5])A.front.rect('brown',p[0][0],p[1][0],v+y,v+y+.08,d-.05)}}
+   holes(A.front,Y,T,big.flatMap(u=>[u-.85,u+.85]).map(u=>archHole(u-.66,u+.66,Y+.75,Y+2,.28,8)),'g_brown',2,2);holes(B.front,Y,T,one.map(u=>archHole(u-1.3,u+1.3,Y+.6,Y+1.6,.28,12)),'g_brown',4,2);holes(C.front,Y,T,two.map(u=>archHole(u-.6,u+.6,Y+.75,Y+2.2,.28,8)),'g_brown',2,2);C.left.rect(q,2.1,4.1,Y,T,0);
+   A.right.rect(q,0,IN,0,T,0);C.right.rect(q,0,-OUT,0,T,0);
+   /* 線腳：中段兩排窗外有拱形框，各段有腰線和壓頂 */
+   for(const u of one){const s=Y+1.6,r=1.55;for(const x of[u-r-.12,u+r])B.front.box('mold',x,x+.12,k.y(2)+.3,s,-.1,0);B.front.box('mold',u-r-.12,u+r+.12,k.y(2)+.2,k.y(2)+.32,-.1,0);
+    for(let i=0;i<10;i++){const t=Math.PI*i/10,z=Math.PI*(i+1)/10,P=(t,r)=>[u+r*Math.cos(t),s+r*Math.sin(t),-.1];B.front.quad('mold',[P(t,r),P(z,r),P(z,r+.12),P(t,r+.12)],[0,0,1])}}
+   const line=(w,v)=>w.box('mold',-.05,w.L+.05,v,v+.14,-.14,0);line(A.front,k.y(2)-.1);for(const v of[Y-.1,T+.15,T+1])line(A.front,v);for(const v of[T+.15,T+1])line(B.front,v);for(const v of[Y-.1,T+1,T+1.9])line(C.front,v);
+   B.front.box('maroon',20.9-a,23.5-a,k.y(2)+.4,Y+2.5,-.14,0)}
   for(const u0 of[0,L-m]){const X=u=>u0?L-u:u,R=[];
-   for(let f=1;f<=5;f++)for(const u of f<3?[1.5,4.6,7.3]:[1.5,7.3])R.push([X(u)-.7,X(u)+.7,k.y(f)+1,k.y(f)+2.8]);
-   const A=archHole(X(4.6)-1.35,X(4.6)+1.35,k.y(3)+.1,15.6,.35,12);
+   for(let f=1;f<=5;f++)for(const u of f<3?[1.5,4.6,7.3]:[1.5,7.3])R.push([X(u)-.7,X(u)+.7,k.y(f)+1,k.y(f)+3.3]);
+   const A=archHole(X(4.6)-1.35,X(4.6)+1.35,k.y(3)+.1,k.y(5)+1.4,.35,12);
    E.panel('stone',u0,u0+m,0,Y,[...R.map(([a,c,p,q])=>({p:[[a,p],[c,p],[c,q],[a,q]],d:.25})),A]);for(const r of R)E.win(...r,{...o,d:.25,rows:2});archPane(E,A,'g_dark','brown',4,8)}
-  for(let f=1;f<=5;f++)E.row('stone',m,L-m,k.y(f),k.y(f+1),[[L/2-2.2,L/2+2.2]],k.y(f)+1,k.y(f)+2.9,{...o,cols:4,rows:2});
+  for(let f=1;f<=5;f++)E.row('stone',m,L-m,k.y(f),k.y(f+1),[[L/2-2.2,L/2+2.2]],k.y(f)+1,k.y(f)+3.3,{...o,cols:4,rows:2});
   for(const u of[m,L-m])E.box('stone',u-.4,u+.4,0,Y,-.55,0);
-  k.eave('stone',b.poly,T,.5,.7);
+  /* 屋頂：女兒牆跟著三段轉折 */
+  {const p=(u,w)=>{const[x,,z]=W.at(u,0,w);return[x,z]};k.roof(q,[...b.poly,p(W.L,OUT),p(c,OUT),p(c,IN),p(a,IN),p(a,0)],T,1.1);k.roof(q,W.plan(c,W.L,OUT,9),T,2);
+   k.hut(W,19.5,30.5,3.6,11,T,6.6,'pale');k.acs(W,24.8,.6,T+.1,5);k.acs(W,24.8,12.5,T,5);k.tank(W,8,9,T);k.tank(W,8,12,T);k.acs(W,3,14,T,4)}
+  /* 南端矮的那一段 */
+  {const p=S.plan(1.2,19,-5,0),[,R,A,Z]=k.vol(p,1,4),h=k.y(5);for(let f=1;f<=4;f++){const v=k.y(f),e=v+k.h;punched(A,q,v,k.h,{...o,bay:4.4,wide:2.4,a:.95,c:3.2,rows:2,cols:3});R.rect(q,0,R.L,v,e,0);
+    if(f<4)Z.row(q,0,Z.L,v,e,[[1.2,3.7]],v+.95,v+3.2,{...o,cols:4,rows:2});else{const H=segHole(1.2,3.7,v+.95,v+2.5,.75,.25);Z.panel(q,0,Z.L,v,e,[H]);Z.quad('g_brown',H.p.map(z=>[z[0],z[1],H.d]),[0,0,1]);for(let i=1;i<4;i++)Z.rect('brown',1.2+2.5*i/4-.04,1.2+2.5*i/4+.04,v+.95,v+2.95,H.d-.05)}}
+   k.roof(q,p,h,1.1);for(const w of[A,Z])w.box('mold',-.05,w.L+.05,h+1,h+1.14,-.14,0)}
   /* 門廊：寬 8、深 4 公尺，依 OSM 輪廓 */
-  const c=L/2;for(const u of[c-4,c+3])E.box('porch',u,u+1,0,3.9,-4.4,-3.4,true);E.box('porch',c-4.4,c+4.4,3.8,4.4,-4.8,0);E.box('porch',c-4.9,c+4.9,4.4,5.2,-5.3,0);
-  E.box('brown',c-2.9,c+2.9,3.95,5.05,-5.45,-5.3);k.sign(E,'傳播大廈',{u:c,v:4.5,w:-5.5,s:.75,gap:1.25,color:'#c9a45a'});k.tank(E,5,8,T+.7);k.tank(E,8,8,T+.7);k.acs(E,12,14,T+.7,5)},
+  const z=L/2;for(const u of[z-4,z+3])E.box('porch',u,u+1,0,3.9,-4.4,-3.4,true);E.box('porch',z-4.4,z+4.4,3.8,4.4,-4.8,0);E.box('porch',z-4.9,z+4.9,4.4,5.2,-5.3,0);
+  E.box('brown',z-2.9,z+2.9,3.95,5.05,-5.45,-5.3);k.sign(E,'傳播大廈',{u:z,v:4.5,w:-5.5,s:.75,gap:1.25,color:'#c9a45a'})},
 
  /* 管理學院：灰板夾連續綠玻璃、每層遮陽棧道、一二樓挑高柱列、東端圓弧玻璃塔。
     北面依 2025 年 1 月街景：三樓以上整片綠玻璃帷幕，下面是灰板帶和圓柱，西端有較矮的玻璃樓梯筒。西面依 2025 年 4 月街景 */
@@ -175,7 +227,7 @@ export const HALLS={
    q('g_teal',0,T+.6,1);for(let f=1;f<=7;f++){q('frame',k.y(f+1)-.06,k.y(f+1)+.06,1.012);q('frame',k.y(f)+1.1,k.y(f)+1.18,1.012)}q('frame',T+.3,T+.6,1.015)}
   E.box('grey',7.7,10.6,3.3,3.55,-1.8,0);
   E.quad('deck',arc.map(([u,w])=>[u,T+.6,w]),[0,1,0]);
-  S.box('grey',20,34,T,T+3,8,15,true);k.acs(S,38,9,T,8)},
+  k.hut(S,14.5,L-1.5,2,14.5,T,1.9,'pale','creamR');S.box('slate',19,23.5,T+1.9,T+2.15,6,10.5,true);k.acs(S,3,4,T,6);k.acs(S,3,8,T,6);k.tank(S,5,14,T)},
 
  /* 全媒體大樓：米灰小磚牆、藍灰外框把窗串成一組一組；東面掛大幅帆布。
     東、北兩面依 2025 年 1 月街景，北面五樓以上沿用三、四樓的窗型；西面依 2025 年 4 月街景遠看；南面緊貼管理學院，是推估 */
@@ -207,7 +259,7 @@ export const HALLS={
   N.row('panel',0,n,0,H,[[.6,g,{cols:20,rows:3,fr:'dark'}],[n*.8,n*.8+3.4,{cols:2,g:'g_deep',fr:'steel'}]],.1,4.4,{d:.35,g:'g_dark',rev:'dark'});N.box('dark',-1.6,g+.4,H-.35,H,-1.8,0);
   for(const[w,us]of[[S,[18,40]],[E,[9]],[W,[9]]])w.row('panel',0,w.L,0,H,us.map(u=>[u,u+3.2]),.05,3.7,{d:.6,cols:2,g:'g_dark',rev:'steel',fr:'steel'});
   for(const w of F)for(const[u]of bays(0,w.L,2.4))w.rect('steel',u,u+.05,.1,H-.35,-.02);
-  k.ring('shade',b.poly,out,H,H,[0,-1]);k.ring('gold',out,out,H,T,[1,0]);const q=inset(out,.35);k.ring('gold',out,q,T,T,[0,1]);k.ring('shade',q,q,T-.5,T,[-1,0]);k.flat('deck',q,T-.5);k.acs(N,20,9,T-.5,5)},
+  k.ring('shade',b.poly,out,H,H,[0,-1]);k.ring('gold',out,out,H,T,[1,0]);const q=inset(out,.35);k.ring('gold',out,q,T,T,[0,1]);k.ring('shade',q,q,T-.5,T,[-1,0]);k.flat('deck',q,T-.5);k.pv(N,3,n-3,2.2,20.4,T-.5,8)},
 
  /* 校本部宿舍：紅磚夾淺色直窗、每層深色樓板線。右棟（女生宿舍）蓋在高處，正面有加蓋樓梯、電梯塔和綠色玻璃走廊。
     電梯塔位置取自 OSM；樓梯兩段加中間平台、各處高度依街景和官網照片比例估計；平台旁的諮商中心門窗是推估。

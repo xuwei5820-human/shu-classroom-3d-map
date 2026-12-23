@@ -64,7 +64,7 @@ export function build3D(data,app,ui){
  const focus=()=>{lens(38);const s=app.sel,b=s&&s.b;shadowAt(...(b?[b.detail?shewo.origin.x:b.cx,b.detail?shewo.origin.z:b.cz,b.detail?72:95]:[-40,70,420]));
   if(!s)return home();
   if(b.detail&&!(s.f<0)&&!/^S10[123]$/.test(s.code||''))return preset(s.f?'cutaway':'overview');
-  const y=s.f==null?b.top*.45:s.f>0?b.y0+(s.f-.5)*b.h:s.f*b.h*.6;
+  const y=s.f==null?b.top*.45:s.f>0?b.y0+(s.f-.5)*b.h:b.y0+s.f*b.h*.6;
   go(b.cx,y,b.cz,(s.f==null?200:165)*Math.max(1,wide()*.9),AZ[b.id]??-.45,s.f<0?.85:1.05)};
  /* 點選大樓 */
  let dn=null;const ray=new THREE.Raycaster();

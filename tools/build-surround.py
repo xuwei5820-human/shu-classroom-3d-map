@@ -128,6 +128,7 @@ for a,every in((park.difference(pitch),260),(wood,420)):
             for _ in range(12):
                 p=Point(rng.uniform(x0,x1),rng.uniform(z0,z1))
                 if q.contains(p) and hill(p.x,p.y)<2 and not road.contains(p) and not len(solid.query(p.buffer(2),'intersects')):trees.append(p);break
+tube=LineString(site['tunnel']).buffer(8);trees=[p for p in trees if not tube.contains(p)]  # 山洞上方的綠地不種樹，不然會長進洞裡
 
 r1=lambda v:int(v) if v==int(v) else v
 flat=lambda c:[r1(round(float(v),1)) for p in c for v in p]
