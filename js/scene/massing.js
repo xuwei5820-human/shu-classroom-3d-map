@@ -13,6 +13,7 @@ const PAL={
  char:['#4a4c4f',.3],slate:['#6a6d70',0],ash:['#b9b8b3',.3],taupe:['#96877a',.3],pinkt:['#a97f78',1],blush:['#c0a9a3',1],wheat:['#c2b08d',.3],tin:['#64806f',0],steelb:['#5f7886',0],conc:['#96918a',.3],hedge:['#4a5a35',0],
  granite:['#7b7870',.3],omW:['#c8beb4',1],omF:['#7a828d',0],podium:['#c4b3aa',0],cream:['#d3c1a6',0],gold:['#b88f5a',.3],panel:['#9a9fa1',.3],maroon:['#6b3446',0],rockpink:['#cbaca2',0],palm:['#5f7a45',0],mesh:['#4b9468',0],banT:['#3478a6',0],banM:['#45a6cc',0],banB:['#35557a',0],brickO:['#aa765c',1],bronze:['#675b43',0],ochre:['#b08a35',0],slab:['#8d8a83',.35],
  greyT:['#94979b',1],greyL:['#cfd0cf',1],brickL:['#c28c6c',1],pinkL:['#b48d80',1],mosaicG:['#7f7e7b',1],redbrown:['#6e3f37',1],rose:['#a9707a',0],rosed:['#94506a',0],rosered:['#97434a',0],orange:['#a95a3c',0],blueS:['#4d6c8a',0],skyL:['#86a0ab',0],violet:['#4a4462',0],road:['#5b5b5a',0],
+ tileP:['#c5a79f',.6],tileQ:['#cdc5b6',.6],tileD:['#626366',.6],paver:['#a5877a',1],lawn:['#6a7a45',0],globe:['#cdb06a',0],
  terra:['#b2988a',0],terraD:['#998275',0],plaque:['#a8978f',0],mint:['#a5c2bc',0],mold:['#8b857b',0],creamR:['#c4bda9',.3],sage:['#aaa99b',0],pv:['#36445c',.2],
  g_teal:['#54807d'],g_sky:['#769f9d'],g_deep:['#3a5f5d'],g_dark:['#394246'],g_grey:['#647977'],g_brown:['#5b5853']};
 
@@ -89,13 +90,15 @@ export class Kit{
 export function buildMassing({B},{halls:M,HOT,HOTX,HOTS,GHOST},{sc},pick){
  const root=new THREE.Group(),mark=new THREE.Group(),Y=.25,all=new Map();root.position.y=Y;root.add(mark);sc.add(root);
  for(const b of B){b.top=b.y0+b.n*b.h;if(b.detail)continue;const k=new Kit(b,root);HALLS[b.id](k);
-  k.wall=k.mesh(false,M.wall);k.glass=k.mesh(true,M.glass);k.p=null;pick.push(k.wall,k.glass);all.set(b,k)}
+  k.wall=k.mesh(false,M.wall);k.glass=k.mesh(true,M.glass);k.p=null;pick.push(k.wall,k.glass);all.set(b,k);
+  /* 大樓外的坡道和店面：選樓層時不剖開、不隱藏 */
+  if(k.base){pick.push(k.base.mesh(false,M.wall),k.base.mesh(true,M.glass));k.base=null}}
  const slab=(poly,y0,y1,mat,o)=>{const g=new THREE.ExtrudeGeometry(new THREE.Shape(poly.map(q=>new THREE.Vector2(q[0],-q[1]))),{depth:y1-y0,bevelEnabled:false});g.rotateX(-Math.PI/2);const e=new THREE.Mesh(g,mat);e.position.y=y0;Object.assign(e,o);mark.add(e)};
  /* 選樓層：切開上方、亮起該層、上方留半透明輪廓。做法和舍我樓一致 */
  const select=(sel,boxed)=>{for(const e of mark.children)e.geometry.dispose();mark.clear();
   for(const k of all.values()){k.wall.material=M.wall;k.glass.material=M.glass;for(const s of[k.wall,k.glass,...k.signs])s.visible=true}
   const k=sel&&all.get(sel.b),f=sel&&sel.f;if(!k||!f)return;const h=k.h,y0=k.y0;
-  if(f<0){for(const s of[k.wall,k.glass,...k.signs])s.visible=false;for(const{poly,f0,f1}of k.vols)slab(poly,(f0-1)*h,f1*h,GHOST);slab(k.b.poly,f*h,(f+1)*h-.2,HOTX,{renderOrder:5});return}
+  if(f<0){for(const s of[k.wall,k.glass,...k.signs])s.visible=false;for(const{poly,f0,f1}of k.vols)slab(poly,y0+(f0-1)*h,y0+f1*h,GHOST);slab(k.b.poly,y0+f*h,y0+(f+1)*h-.2,HOTX,{renderOrder:5});return}
   M.clip.constant=y0+f*h+Y;const[nx,nz,d]=k.keep||[1,0,-1e6];M.keep.normal.set(nx,0,nz);M.keep.constant=d;k.wall.material=M.wallCut;k.glass.material=M.glassCut;for(const s of k.signs)s.visible=s.userData.y1<=y0+f*h;
   for(const{poly,f0,f1}of k.vols){if(f>=f0&&f<=f1)slab(inset(poly,.5),y0+(f-1)*h+.06,y0+f*h-.25,boxed?HOTS:HOT);if(f1>f)slab(poly,y0+Math.max(f,f0-1)*h+.05,y0+f1*h,GHOST)}};
  const night=on=>{for(const m of[M.glass,M.glassCut])m.emissiveIntensity=on?.75:0};

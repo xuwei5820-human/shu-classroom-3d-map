@@ -1,6 +1,7 @@
 import {archHole} from '../scene/batch.js';
 import {bays,inset} from '../scene/massing.js';
 import {plantBushes} from '../scene/site.js';
+import {adFront} from './adfront.js';
 
 /* 舍我樓以外 11 棟的外觀。依官網各棟配圖和維基共享照片肉眼核對後重建。
    尺寸從畫面比例估計；照片沒拍到的面沿用同棟的窗型，標「推估」。
@@ -64,8 +65,9 @@ export const HALLS={
   k.sign(S,'世新大學',{u:10.3,v:T+3.75,w:.42,s:3.4,gap:4.1,color:'#a3201f'});k.acs(S,15,3,T,6)},
 
  /* 行政大樓：依 2017、2018 年街景。白色大挑簷，底面往外往上斜；粗柱之間上面是整面格子玻璃、下面是兩排窗；門口是懸挑雨庇，前面有磚砌花台。
-    西南端左邊三分之一往外凸、貼橫向白板，中間白牆直書樓名。屋頂的太陽能板對照衛星影像。格數、深度是估計；西北面和東北面是推估 */
- AD(k){const{b}=k,F=k.vol(b.poly,1,3),[NW,NE,SE,SW]=F,L=SE.L,bay=L/9,top=11.9,ed=14,mid=4.3,pane={cols:5,rows:7,g:'g_sky',d:.3},low={cols:5,rows:2,g:'g_deep',d:.3};
+    西南端左邊三分之一往外凸、貼橫向白板，中間白牆直書樓名。屋頂的太陽能板對照衛星影像。格數、深度是估計；西北面和東北面是推估。
+    整棟蓋在高台上，1 樓比下層路高一層多。這裡先當作在平地畫，最後一起抬高；坡道和下層店面在 adfront.js */
+ AD(k){const Y0=k.y0;k.y0=0;const{b}=k,F=k.vol(b.poly,1,3),[NW,NE,SE,SW]=F,L=SE.L,bay=L/9,top=11.9,ed=14,mid=4.3,pane={cols:5,rows:7,g:'g_sky',d:.3},low={cols:5,rows:2,g:'g_deep',d:.3};
   for(const w of[SE,NW]){const B=bays(0,w.L,bay),cut=(i,j)=>B.slice(i,j).map(([s,e])=>[s+.55,e-.55]);
    w.row('white',0,w.L,mid,top,cut(0,9),4.7,11.5,pane);
    if(w===SE){w.row('white',0,4*bay,0,mid,cut(0,4),1,3.6,low);w.row('white',4*bay,6*bay,0,mid,cut(4,6),.1,3.3,{d:2.6,cols:4,g:'g_dark',rev:'pale'});w.row('white',6*bay,L,0,mid,cut(6,9),1,3.6,low)}else w.row('white',0,w.L,0,mid,cut(0,9),1,3.6,low);
@@ -78,9 +80,11 @@ export const HALLS={
   /* 雨庇和花台 */
   {const c0=4*bay-.3,c1=6*bay+1.2,bush=[];SE.box('white',c0,c1,3.5,4.7,-6.2,0);k.sign(SE,'行政大樓',{u:c1-3.2,v:4.15,w:-6.25,s:.72,gap:1.05,color:'#5b4a63'});SE.box('ash',c0,c1,0,.3,-3.4,-.6);
    for(const[s,e]of[[.4,c0-.8],[c1+.8,L-.4]]){SE.box('brick',s,e,0,.8,-2.9,-1.3,true);SE.box('ash',s-.05,e+.05,.8,.92,-2.95,-1.25);SE.quad('hedge',[[s+.2,.95,-2.7],[e-.2,.95,-2.7],[e-.2,.95,-1.5],[s+.2,.95,-1.5]],[0,1,0]);
-    for(let u=s+1;u<e-.6;u+=2.2){const[x,,z]=SE.at(u,0,-2.1);bush.push([x,.95,z,.46,'#4f6a3a'])}}
+    for(let u=s+1;u<e-.6;u+=2.2){const[x,,z]=SE.at(u,0,-2.1);bush.push([x,Y0+.95,z,.46,'#4f6a3a'])}}
+   k.y0=Y0;k.base=new k.constructor(b,k.root);bush.push(...adFront(k.base,b.poly,bays));
    let seed=17;plantBushes(k.root,bush,()=>(seed=(seed*16807)%2147483647)/2147483647)}
-  const R=ed+.7;k.pv(SE,1,L-1,.6,7.4,R,3);k.pv(SE,14,L-1,12,17.5,R,2);k.hut(SE,20,26.5,8.3,11.6,R,2.1,'pale','creamR');k.acs(SE,2,9.5,R,7);k.acs(SE,2,13,R,6);k.tank(SE,5,16,R)},
+  const R=ed+.7;k.pv(SE,1,L-1,.6,7.4,R,3);k.pv(SE,14,L-1,12,17.5,R,2);k.hut(SE,20,26.5,8.3,11.6,R,2.1,'pale','creamR');k.acs(SE,2,9.5,R,7);k.acs(SE,2,13,R,6);k.tank(SE,5,16,R);
+  for(const q of Object.values(k.p.m))for(let i=1;i<q.p.length;i+=3)q.p[i]+=Y0;for(const s of k.signs){s.position.y+=Y0;s.userData.y1+=Y0}},
 
  /* 通識大樓：白牆，陽台和藍綠窗一格隔一格，灰色平簷。東南面依 2017 年街景：八格，最左邊是窗，樓名直書在窗間的牆上；其他面是推估 */
  G(k){const{b}=k,F=k.vol(b.poly,1,7),[NW,NE,SE,SW]=F,T=k.top,deep={d:1.5,g:'g_dark',rev:'shade',fr:'steel'};

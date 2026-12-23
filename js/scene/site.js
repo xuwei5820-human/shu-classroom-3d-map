@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {std,createGround,createLeaves} from './materials.js';
 import {walls,flat,box,settle} from './kit.js';
+import {adMound} from '../buildings/adfront.js';
 
 export const inP=(x,z,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if(a[1]>z!==b[1]>z&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 export const segD=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz)};
@@ -11,7 +12,9 @@ export function buildSite(B,{land,river,roads,alley,wall,sideGate,tunnel,plazas,
  const{sc}=stage,made=[],put=(...a)=>{const e=stage.put(...a);made.push(e);return e};
  const {paving,campus,asphalt}=createGround();
  const flats=[...land,...plazas,court,river,...B.map(b=>b.poly)];
- const hill=(x,z)=>{let h=0;for(const[a,b,k,rx,rz]of hills)h+=k*Math.exp(-(((x-a)/rx)**2)-(((z-b)/rz)**2));if(h<.4)return 0;let d=1e9;
+ /* 行政大樓的高台：左側和背後的山坡墊高，接到坡道旁 */
+ const mound=adMound(B.find(b=>b.id==='AD')),hill=(x,z)=>Math.max(slope(x,z),mound.height(x,z));
+ const slope=(x,z)=>{let h=0;for(const[a,b,k,rx,rz]of hills)h+=k*Math.exp(-(((x-a)/rx)**2)-(((z-b)/rz)**2));if(h<.4)return 0;let d=1e9;
   for(const p of flats){if(inP(x,z,p))return 0;for(let i=0;i<p.length;i++)d=Math.min(d,segD(x,z,p[i],p[(i+1)%p.length]))}
   for(const{points:p,width:w}of roads)for(let i=1;i<p.length;i++)d=Math.min(d,segD(x,z,p[i-1],p[i])-w/2);
   const t=Math.max(0,Math.min(1,(d-3)/34));return h*t*t*(3-2*t)};
@@ -35,7 +38,7 @@ export function buildSite(B,{land,river,roads,alley,wall,sideGate,tunnel,plazas,
  const ribbon=(p,w,c,y)=>{const L=[],R=[];p.forEach((q,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l*w/2,nz=(b[0]-a[0])/l*w/2;L.push([q[0]+nx,q[1]+nz]);R.push([q[0]-nx,q[1]-nz])});
   const v=[];for(let i=1;i<p.length;i++){const a=L[i-1],b=R[i-1],c2=R[i],d=L[i];v.push(a[0],0,a[1],c2[0],0,c2[1],b[0],0,b[1],a[0],0,a[1],d[0],0,d[1],c2[0],0,c2[1])}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(v.map((_,i)=>i%3===1?1:0),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(v.filter((_,i)=>i%3!==1),2));return put(g,c,y,{receiveShadow:true})};
- let route;roads.forEach(({points:p,width:w},i)=>ribbon(p,w,asphalt,.7+i*.05));
+ let route;roads.forEach(({points:p,width:w,surface},i)=>ribbon(p,w,surface==='brick'?paving:asphalt,.7+i*.05));
  /* 小門到管院側門的步行路線，淺色線疊在巷子上 */
  const path=ribbon(alley.points,1,std(0xd9c79a),1.35);
  /* 空中看小路時的透視紅線，房子擋住也看得到 */
@@ -63,8 +66,9 @@ export function buildSite(B,{land,river,roads,alley,wall,sideGate,tunnel,plazas,
  construction.slice(1).forEach(p=>{over(p,0x96836a,.6);const w=put(walls(p,2.4,4),std(0xc79a3c,{side:THREE.DoubleSide}),0,{castShadow:true});w.userData={site:1};pick.push(w)});
  /* 樹 */
  {const cand=[];let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  for(let i=0;i<pos.count;i++)if(HH[i]>1.8&&rnd()<.42&&(HH[i]>9||segD(pos.getX(i),pos.getZ(i),...tunnel)>8))cand.push([pos.getX(i)+rnd()*4-2,HH[i],pos.getZ(i)+rnd()*4-2,2.6+rnd()*2.2]);
+  for(let i=0;i<pos.count;i++)if(slope(pos.getX(i),pos.getZ(i))>1.8&&rnd()<.42&&(HH[i]>9||segD(pos.getX(i),pos.getZ(i),...tunnel)>8))cand.push([pos.getX(i)+rnd()*4-2,HH[i],pos.getZ(i)+rnd()*4-2,2.6+rnd()*2.2]);
   for(const p of plazaTrees)cand.push([p[0],1,p[1],2.4]);
+  for(const[x,z,s]of mound.trees)cand.push([x,hill(x,z)-.2,z,s]);
   plantTrees(sc,cand,rnd)}
  /* 廣場的樹穴、矮灌木和圓球路燈（樣式照實拍照片，位置是示意） */
  {const o=new THREE.Object3D(),many=(g,m,L,fn)=>{const e=new THREE.InstancedMesh(g,m,L.length);L.forEach((p,i)=>{o.rotation.set(0,0,0);o.scale.set(1,1,1);fn(p,i);o.updateMatrix();e.setMatrixAt(i,o.matrix)});e.castShadow=e.receiveShadow=true;sc.add(e)};
