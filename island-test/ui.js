@@ -102,8 +102,10 @@ side.innerHTML=`<header><h2>大樓清單</h2><button type="button" class="x" dat
 /* 教室很多，翻開那一頁才產生 */
 side.addEventListener('toggle',e=>{const d=e.target,b=byId[d.dataset.b],body=d.querySelector('.body');if(!d.open||!b||body.childElementCount)return;
  body.innerHTML=`<p>${b.how}</p>${b.tip?`<p class="warn">${b.tip}</p>`:''}<button type="button" class="go" data-b="${b.id}">在地圖上看這棟</button>${Object.keys(b.f).map(Number).filter(f=>b.f[f].length).sort((x,y)=>(y||-99)-(x||-99)).map(f=>`<h3>${story(f)||'官網未標樓層'}</h3><div class="rooms">${b.f[f].map(r=>`<button type="button" data-r="${idx.indexOf(r)}">${r.code?`<b>${esc(r.code)}</b> `:''}${esc(r.use)}</button>`).join('')}</div>`).join('')}`},true);
-function openSide(){side.inert=false;document.body.classList.add('side');veil.hidden=false;tab.setAttribute('aria-expanded','true');side.querySelector('[data-shut]').focus({preventScroll:true})}
-function shut(){if(side.inert)return;side.inert=true;document.body.classList.remove('side');veil.hidden=true;tab.setAttribute('aria-expanded','false')}
+/* 清單開著時暫停環繞，關掉後從原處接著轉 */
+const hold=v=>{app.hold=v;app.view?.wake()};
+function openSide(){side.inert=false;hold(true);document.body.classList.add('side');veil.hidden=false;tab.setAttribute('aria-expanded','true');side.querySelector('[data-shut]').focus({preventScroll:true})}
+function shut(){if(side.inert)return;side.inert=true;hold(false);document.body.classList.remove('side');veil.hidden=true;tab.setAttribute('aria-expanded','false')}
 tab.onclick=openSide;veil.onclick=shut;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!side.inert){shut();tab.focus()}});
 side.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
