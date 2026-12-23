@@ -5,7 +5,7 @@ export function createLabels({B,GONE,site},cam,tags,ui){
  const lab=[];
  const tag=(html,x,y,z,pr,fn)=>{const e=document.createElement(fn?'button':'span');e.innerHTML=html;if(fn)e.onclick=fn;tags.append(e);const o={e,v:new THREE.Vector3(x,y,z),pr};lab.push(o);return o};
  const pin=tag('',0,0,0,-1,()=>{});pin.e.className='on';pin.off=true;
- for(const b of B)b.tag=tag((b.nocode?'':`<b>${b.id}</b>`)+b.name,b.cx,b.top+7,b.cz,{R:0,C:1,M:2,A:3,J:4,G:5,S:6,L:7,W:8}[b.id]??10,()=>ui.showB(b));
+ for(const b of B)b.tag=tag((b.nocode?'':`<b>${b.id}</b>`)+b.name,b.cx,(b.crown||b.top)+7,b.cz,{R:0,C:1,M:2,A:3,J:4,G:5,S:6,L:7,W:8}[b.id]??10,()=>ui.showB(b));
  {const p=site.constructionCenter;tag('廣電大樓改建中',p[0],34,p[1],9,()=>ui.showMsg('廣電大樓',GONE+site.constructionNote))}
  for(const p of site.landmarks||[])tag(p.name,p.at[0],p.y,p.at[1],11,()=>ui.showPlace(p));
  for(const{text:s,at:p}of site.labels){tag(s,p[0],s==='山洞'?24:4,p[1],20)}

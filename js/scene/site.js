@@ -8,9 +8,9 @@ export const segD=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.
 
 /* 地形、道路、操場、工地和樹。 */
 /* 山洞走廊：把低於洞頂的地面和樹拿掉，才不會穿進洞裡 */
-export function buildSite(B,{land,river,roads,alley,wall,sideGate,tunnel,plazas,court,construction,track,hills,plazaTrees,lamps},stage,pick){
+export function buildSite(B,{land,river,roads,alley,wall,sideGate,tunnel,plazas,court,construction,track,hills,plazaTrees,lamps,forum},stage,pick){
  const{sc}=stage,made=[],put=(...a)=>{const e=stage.put(...a);made.push(e);return e};
- const {paving,campus,asphalt}=createGround();
+ const {cut:hole,paving,campus,asphalt}=createGround(forum.pit),soil=std(0xa9a592,hole);
  const flats=[...land,...plazas,court,river,...B.map(b=>b.poly)];
  /* 行政大樓的高台：左側和背後的山坡墊高，接到坡道旁 */
  const mound=adMound(B.find(b=>b.id==='AD')),hill=(x,z)=>Math.max(slope(x,z),mound.height(x,z));
@@ -30,9 +30,9 @@ export function buildSite(B,{land,river,roads,alley,wall,sideGate,tunnel,plazas,
    end();for(const t of T)if(!cut(t))keep.push(...t)}
   end();g0.setIndex(keep)}
  g0.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g0.computeVertexNormals();
- put(flat([[-2600,-2600],[-2600,2600],[2600,2600],[2600,-2600]]),std(0xa9a592),-.6);
- const ground=put(g0,std(0xffffff,{vertexColors:true}),0,{receiveShadow:true});
- {const v=level.flatMap(([a,b,c,d])=>[a,0,b,a,0,d,c,0,d,a,0,b,c,0,d,c,0,b]),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(v.map((_,i)=>i%3===1?1:0),3));put(g,std(0xa9a592),0,{receiveShadow:true})}
+ put(flat([[-2600,-2600],[-2600,2600],[2600,2600],[2600,-2600]]),soil,-.6);
+ const ground=put(g0,std(0xffffff,{...hole,vertexColors:true}),0,{receiveShadow:true});
+ {const v=level.flatMap(([a,b,c,d])=>[a,0,b,a,0,d,c,0,d,a,0,b,c,0,d,c,0,b]),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(v.map((_,i)=>i%3===1?1:0),3));put(g,soil,0,{receiveShadow:true})}
  const over=(p,c,y)=>put(flat(p),c.isMaterial?c:std(c),y,{receiveShadow:true});
  land.forEach(p=>over(p,campus,.25));over(river,0x6f8587,.3);plazas.forEach(p=>over(p,paving,.5));over(court,0x4e7fa0,.5);
  const ribbon=(p,w,c,y)=>{const L=[],R=[];p.forEach((q,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l*w/2,nz=(b[0]-a[0])/l*w/2;L.push([q[0]+nx,q[1]+nz]);R.push([q[0]-nx,q[1]-nz])});
@@ -67,20 +67,20 @@ export function buildSite(B,{land,river,roads,alley,wall,sideGate,tunnel,plazas,
  /* 樹 */
  {const cand=[];let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   for(let i=0;i<pos.count;i++)if(slope(pos.getX(i),pos.getZ(i))>1.8&&rnd()<.42&&(HH[i]>9||segD(pos.getX(i),pos.getZ(i),...tunnel)>8))cand.push([pos.getX(i)+rnd()*4-2,HH[i],pos.getZ(i)+rnd()*4-2,2.6+rnd()*2.2]);
-  for(const p of plazaTrees)cand.push([p[0],1,p[1],2.4]);
+  for(const p of plazaTrees)cand.push([p[0],.7,p[1],1.75]);
   for(const[x,z,s]of mound.trees)cand.push([x,hill(x,z)-.2,z,s]);
   plantTrees(sc,cand,rnd)}
- /* 廣場的樹穴、矮灌木和圓球路燈（樣式照實拍照片，位置是示意） */
- {const o=new THREE.Object3D(),many=(g,m,L,fn)=>{const e=new THREE.InstancedMesh(g,m,L.length);L.forEach((p,i)=>{o.rotation.set(0,0,0);o.scale.set(1,1,1);fn(p,i);o.updateMatrix();e.setMatrixAt(i,o.matrix)});e.castShadow=e.receiveShadow=true;sc.add(e)};
-  many(new THREE.CylinderGeometry(1.5,1.5,.5,16),std(0x8e8880),plazaTrees,p=>o.position.set(p[0],.75,p[1]));
-  many(new THREE.SphereGeometry(1.35,14,8),std(0x5d6e45),plazaTrees,p=>{o.position.set(p[0],1,p[1]);o.scale.set(1,.55,1)});
-  const globes=lamps.flatMap(([x,z])=>[[-.55,0],[.55,0],[0,-.55],[0,.55]].map(q=>[x+q[0],z+q[1]]));
-  many(new THREE.CylinderGeometry(.06,.09,3.6,8),std(0x2f3133),lamps,p=>o.position.set(p[0],2.3,p[1]));
-  many(new THREE.BoxGeometry(1.2,.06,.06),std(0x2f3133),[...lamps,...lamps],(p,i)=>{o.position.set(p[0],3.9,p[1]);o.rotation.y=i<lamps.length?0:Math.PI/2});
-  many(new THREE.SphereGeometry(.24,9,6),std(0xd9d6cc,{roughness:.35}),globes,p=>o.position.set(p[0],4.15,p[1]))}
+ /* 路燈：黑色燈柱加兩盞吊掛燈籠，燈臂往上捲。樣式依使用者 2026 年 12 月照片，全高約 4.1 公尺 */
+ const posts=[];
+ {const o=new THREE.Object3D(),many=(g,m,L,fn)=>{const e=new THREE.InstancedMesh(g,m,L.length);L.forEach((p,i)=>{o.rotation.set(0,0,0);o.scale.set(1,1,1);fn(p,i);o.updateMatrix();e.setMatrixAt(i,o.matrix)});e.castShadow=e.receiveShadow=true;sc.add(e);posts.push(e)},
+   iron=std(0x1f2826),turn=i=>i*1.1,L2=lamps.flatMap(([x,z],i)=>[-1,1].map(s=>[x+Math.cos(turn(i))*.42*s,z-Math.sin(turn(i))*.42*s,i,s]));
+  many(new THREE.LatheGeometry([[.3,0],[.3,.06],[.17,.1],[.14,.5],[.1,.56],[.07,.95],[.055,1],[.04,3.7],[.07,3.74],[.03,3.95],[0,4.1]].map(p=>new THREE.Vector2(...p)),7),iron,lamps,p=>o.position.set(p[0],.5,p[1]));
+  many(new THREE.TorusGeometry(.2,.02,4,9,Math.PI*1.35),iron,L2,([x,z,i,s])=>{o.position.set(x-Math.cos(turn(i))*.2*s,4.28,z+Math.sin(turn(i))*.2*s);o.rotation.y=turn(i)+(s<0?Math.PI:0);o.rotation.z=-.35});
+  many(new THREE.CylinderGeometry(.13,.07,.3,6),std(0xc9c8bb,{roughness:.3}),L2,p=>o.position.set(p[0],3.92,p[1]));
+  many(new THREE.ConeGeometry(.17,.16,6),iron,L2,p=>o.position.set(p[0],4.15,p[1]))}
  /* 地面和工地圍籬要點選、步行路線要開關，這幾個不合併 */
  settle(sc,made.filter(e=>![ground,trail,path].includes(e)&&!e.userData.site));
- return{ground,route,hill,trail,path,asphalt,bounds:[X0,X1,Z0,Z1]}}
+ return{ground,route,hill,trail,path,asphalt,fine:[[-75,3,posts,320]],bounds:[X0,X1,Z0,Z1]}}
 
 /* 三種樹型：樹幹加上散布在樹冠外圍的葉簇，合併後以 InstancedMesh 繪製。山上的樹用較少、較大的葉簇。 */
 export function plantTrees(sc,list,rnd,near=([x,,z])=>Math.hypot(x+75,z+16)<100){
