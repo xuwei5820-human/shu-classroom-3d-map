@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {mock} from 'node:test';
 import {timeText,dateText,dayKey} from '../island-test/clock.js';
-import {API,EVERY,KEEP,describe,parse,retryIn,startWeather,status,tomorrow} from '../island-test/weather.js';
+import {API,EVERY,KEEP,describe,parse,retryIn,startWeather,status,tomorrow,wet} from '../island-test/weather.js';
 import {weatherHTML} from '../island-test/dashboard.js';
 
 let n=0,bad=0;
@@ -22,6 +22,15 @@ test('官方代碼都有對照',()=>{for(const c of[0,1,2,3,45,48,51,53,55,56,57
 test('晴天分日夜',()=>{assert.equal(describe(0,true).icon,'clear-day');assert.equal(describe(0,false).icon,'clear-night')});
 test('雨天不分日夜',()=>assert.equal(describe(63,true).icon,describe(63,false).icon));
 test('沒見過的代碼不亂猜',()=>assert.deepEqual(describe(42,true),{text:'',icon:'cloud'}));
+
+/* 雨勢：決定要不要畫雨絲、畫多密 */
+const rainy=(code,rain=0,state='ok')=>wet(state,{code,rain});
+test('晴、陰、霧不下雨',()=>{for(const c of[0,1,2,3,45,48])assert.equal(rainy(c),0,`代碼 ${c}`)});
+test('面板寫雨的代碼都會下雨',()=>{for(const c of[51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,97,99])assert.ok(rainy(c)>0,`代碼 ${c}`)});
+test('雨越大越密',()=>{assert.ok(rainy(61)<rainy(63)&&rainy(63)<rainy(65));assert.ok(rainy(80)<rainy(81)&&rainy(81)<rainy(82))});
+test('代碼是陰天但有雨量時算小雨',()=>assert.equal(rainy(3,.2),1));
+test('下雪不畫雨',()=>{for(const c of[71,73,75,77,85,86])assert.equal(rainy(c,1),0)});
+test('沒有資料時不下雨',()=>{assert.equal(wet('loading',null),0);assert.equal(rainy(65,3,'error'),0);assert.equal(rainy(65,3,'old'),3)});
 
 /* 資料整理 */
 test('時間當成台北時間讀',()=>assert.equal(parse(sample()).at,Date.parse('2026-12-24T09:00:00Z')));

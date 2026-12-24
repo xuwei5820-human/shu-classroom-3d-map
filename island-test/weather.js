@@ -21,6 +21,11 @@ const CODES={0:['晴','clear'],1:['晴時多雲','partly'],2:['多雲','partly']
 /* 只有晴和多雲分日夜。沒見過的代碼不亂猜，只顯示雲和溫度 */
 export const describe=(code,day)=>{const[text,icon]=CODES[code]||['','cloud'];return{text,icon:icon==='clear'||icon==='partly'?icon+(day?'-day':'-night'):icon}};
 
+/* 現在的雨勢：0 沒下、1 小、2 中、3 大，給雨絲用。和面板看同一筆資料，讀不到就當作沒下。
+   代碼不是雨、但有測到雨量時算小雨；下雪不算 */
+const WET={51:1,53:1,55:1,56:1,57:1,61:1,80:1,63:2,66:2,81:2,95:2,65:3,67:3,82:3,96:3,97:3,99:3};
+export const wet=(state,w)=>!w||state!=='ok'&&state!=='old'?0:WET[w.code]||(w.rain>0&&describe(w.code).icon!=='snow'?1:0);
+
 const num=v=>typeof v==='number'&&Number.isFinite(v);
 /* 整理成畫面要用的欄位。缺了主要數字就當作失敗，不顯示 undefined 或 NaN */
 export function parse(j){

@@ -1,6 +1,7 @@
 /* 左下角的時間和天氣面板。平常只有時間和日期，按縮放按鈕才展開天氣 */
 import {startClock,timeText,dateText} from './clock.js';
-import {startWeather,describe,tomorrow} from './weather.js';
+import {startWeather,describe,tomorrow,wet} from './weather.js';
+import {setRain} from './rain.js';
 
 const CLOUD='M7 17h9.5a4 4 0 0 0 .7-7.94A5.8 5.8 0 0 0 6.2 9.9 3.6 3.6 0 0 0 7 17z',HIGH='M7 14h9.5a3.7 3.7 0 0 0 .6-7.35A5.6 5.6 0 0 0 6.4 7.4 3.3 3.3 0 0 0 7 14z',LOW='M8 20h8.5a3.4 3.4 0 0 0 .5-6.76A4.8 4.8 0 0 0 7.9 14 3 3 0 0 0 8 20z';
 const ICON={
@@ -30,7 +31,9 @@ export function startDashboard(el){
  const open=v=>{box.hidden=!v;el.classList.toggle('open',v);btn.setAttribute('aria-expanded',v);btn.setAttribute('aria-label',v?'收起天氣':'展開天氣')};
  btn.onclick=()=>open(box.hidden);open(false);
  startClock(now=>{time.textContent=timeText(now);const d=dateText(now);if(date.textContent!==d)date.textContent=d});
- startWeather((state,w)=>{box.innerHTML=weatherHTML(state,w,Date.now())});
+ /* 網址加 ?rain=1～3 可以預覽小、中、大雨，不影響面板上的真實天氣 */
+ const demo=/[?&]rain=([0-3])(&|$)/.exec(location.search);
+ startWeather((state,w)=>{box.innerHTML=weatherHTML(state,w,Date.now());setRain(demo?+demo[1]:wet(state,w))});
  /* 選了教室就收起天氣，把畫面留給地圖 */
  let was=document.body.dataset.mode;
  new MutationObserver(()=>{const m=document.body.dataset.mode;if(m===was)return;was=m;if(m==='card')open(false)}).observe(document.body,{attributes:true,attributeFilter:['data-mode']});

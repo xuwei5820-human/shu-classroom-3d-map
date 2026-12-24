@@ -82,13 +82,13 @@ export async function build3D(data,app,ui){
    pin.e.textContent=(app.sel.code||b.name)+' · '+fl(app.sel.f);pin.v.set(x,y+b.h+1.5,z);pin.w=pin.hh=0;pin.off=false;b.tag.off=true;
   }
   r.shadowMap.needsUpdate=true;wake()};
- const lens=(fov,g=false)=>{base=fov;ground=g;route.visible=path.visible=!g;trail.visible=false;for(const e of gate.inside)e.visible=g;for(const l of lab)l.far=g&&l!==pin;Object.assign(ctl,g?{minDistance:12,maxPolarAngle:1.95}:{minDistance:55,maxPolarAngle:1.4});fit();cam.updateProjectionMatrix()};
+ const lens=(fov,g=false)=>{base=fov;ground=g;el.classList.remove('inside');route.visible=path.visible=!g;trail.visible=false;for(const e of gate.inside)e.visible=g;for(const l of lab)l.far=g&&l!==pin;Object.assign(ctl,g?{minDistance:12,maxPolarAngle:1.95}:{minDistance:55,maxPolarAngle:1.4});fit();cam.updateProjectionMatrix()};
  /* 銅像模型：載好後重畫一次。失敗時台階和木牆還在 */
  const bronze=()=>statue.load().then(()=>wake()).catch(e=>console.error(e));
  /* 沿路視角：eye 是人站的位置，look 是看的方向（世界座標） */
  const preset=name=>{if(name==='statue')bronze();const o=shewo.origin,g=walk[name],p=g||shewo.presets[name];if(!p)return;
   if(g)shadowAt(p.look[0],p.look[2],p.half||(p.air?130:60));else shadowAt(o.x,o.z,72);r.shadowMap.needsUpdate=true;
-  if(g||p.position){const e=g?new THREE.Vector3(...p.eye):new THREE.Vector3(p.position[0]+o.x,p.position[1]+.5,p.position[2]+o.z),b=g?new THREE.Vector3(...p.look):new THREE.Vector3(p.target[0]+o.x,p.target[1],p.target[2]+o.z),q=new THREE.Spherical().setFromVector3(e.clone().sub(b));lens(p.fov,!p.air);if(p.near)ctl.minDistance=p.near;trail.visible=!!p.air;return go(b.x,b.y,b.z,q.radius*(p.air&&innerWidth<900?Math.min(2.8,innerHeight/free()):1),q.theta,q.phi)}
+  if(g||p.position){const e=g?new THREE.Vector3(...p.eye):new THREE.Vector3(p.position[0]+o.x,p.position[1]+.5,p.position[2]+o.z),b=g?new THREE.Vector3(...p.look):new THREE.Vector3(p.target[0]+o.x,p.target[1],p.target[2]+o.z),q=new THREE.Spherical().setFromVector3(e.clone().sub(b));lens(p.fov,!p.air);/* 山洞裡不下雨 */if(name==='tunnel')el.classList.add('inside');if(p.near)ctl.minDistance=p.near;trail.visible=!!p.air;return go(b.x,b.y,b.z,q.radius*(p.air&&innerWidth<900?Math.min(2.8,innerHeight/free()):1),q.theta,q.phi)}
   const f=app.sel&&app.sel.f||0;lens(p.fov);go(p.target[0]+o.x,p.target[1]==='floor'?(f-.5)*shewo.H:p.target[1],p.target[2]+o.z,p.distance*Math.max(1,wide()*.95),p.azimuth,p.polar)};
  const focus=()=>{lens(38);const s=app.sel,b=s&&s.b;shadowAt(...(b?[b.detail?shewo.origin.x:b.cx,b.detail?shewo.origin.z:b.cz,b.detail?72:95]:[-40,70,420]));
   if(!s)return home();
@@ -115,9 +115,9 @@ export async function build3D(data,app,ui){
   ray.setFromCamera({x:e.clientX/W*2-1,y:1-e.clientY/H*2},cam);const h=ray.intersectObjects([...pick,terrain])[0];
   if(h&&h.object.userData.place)ui.showPlace(data.site.landmarks.find(p=>p.id===h.object.userData.place));else if(h&&h.object.userData.site)ui.showMsg('廣電大樓',GONE+data.site.constructionNote);else if(h&&h.object.userData.b)ui.showB(h.object.userData.b)});
  const theme=()=>{const a=document.documentElement.dataset.theme,d=a?a==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
-  const c=new THREE.Color(d?'#16253b':'#8fb3d3');sc.background=c;sc.fog=new THREE.Fog(c,700,2400);
+  const c=new THREE.Color(d?'#16253b':document.documentElement.dataset.rain?'#8b98a3':'#8fb3d3');sc.background=c;sc.fog=new THREE.Fog(c,700,2400);
   r.toneMappingExposure=d?1.05:.84;hemi.intensity=d?.9:2.35;hemi.color.set(d?0x9fb8e8:0xc9d6e2);sun.intensity=d?.6:2.4;sun.color.set(d?0xb9ccff:0xfff1dc);shewo.night(d);halls.night(d);wake()};
- new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+ new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-rain']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
  addEventListener('resize',size);
  /* 周邊房屋不影響查教室，晚一點再載入；失敗也不影響其他功能。先近後遠 */
  const get=f=>fetch(new URL('../data/'+f,import.meta.url)).then(q=>q.json());
