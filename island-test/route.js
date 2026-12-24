@@ -44,10 +44,12 @@ const shape=b=>M.B.find(m=>m.n===(b.detail?'舍我樓':b.name));
 const inside=(p,g)=>{let c=false;for(let i=0,j=g.length-1;i<g.length;j=i++){const a=g[i],b=g[j];if(a[1]>p[1]!==b[1]>p[1]&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 const wall=(p,m)=>Math.min(...m.p.map(g=>inside(p,g)?0:Math.min(...g.map((q,i)=>D(p,foot(p,q,g[(i+1)%g.length]))))));
 export const offCampus=p=>Math.min(...M.B.map(m=>wall(p,m)));
+/* 人是不是已經在大樓 b 裡面 */
+export const within=(p,b)=>{const m=shape(b);return!!m&&wall(p,m)===0};
 
-/* 從 from 走到大樓 b 旁邊。回傳路線、公尺數、分鐘數，gap 是路線終點離外牆多遠，guess 表示有走到推估的連接線，card 表示會經過小門 */
-export function routeTo(from,b){
- const m=shape(b);if(!m)return null;
+/* 從 from 走到大樓 b 旁邊。回傳路線、公尺數、分鐘數，gap 是路線終點離外牆多遠，guess 表示有走到推估的連接線，card 表示會經過小門。part 是只走到大樓的某一部分（外框的陣列），不填就是整棟 */
+export function routeTo(from,b,part){
+ const m=part?{p:part}:shape(b);if(!m)return null;
  const s=closest(from,on),cost=P.map(()=>Infinity),prev=P.map(()=>-1),done=P.map(()=>false);
  for(const k of s.e)cost[k]=D(s.q,P[k]);
  for(;;){let u=-1;for(let i=0;i<P.length;i++)if(!done[i]&&cost[i]<(u<0?Infinity:cost[u]))u=i;if(u<0)break;done[u]=true;for(const[v,d]of near[u])if(cost[u]+d<cost[v]){cost[v]=cost[u]+d;prev[v]=u}}

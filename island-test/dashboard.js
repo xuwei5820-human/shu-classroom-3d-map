@@ -1,4 +1,4 @@
-/* 左下角的時間和天氣面板。平常只有時間和日期，按縮放按鈕才展開天氣 */
+/* 左下角的天氣小片。平常只有圖示和氣溫，點開才有時間、日期和詳細天氣 */
 import {startClock,timeText,dateText} from './clock.js';
 import {startWeather,describe,tomorrow,wet} from './weather.js';
 import {setRain} from './rain.js';
@@ -24,17 +24,21 @@ export function weatherHTML(state,w,now){
  ${t?`<p>明天 ${deg(t.lo)}–${deg(t.hi)}°${t.rain==null?'':`　降雨機率 ${Math.round(t.rain)}%`}</p>`:''}
  <p class="soft2">${state==='old'?'沒有更新，這是 ':''}${timeText(new Date(w.at)).slice(0,5)} ${state==='old'?'的資料':'更新'} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>`}
 
+/* 小片上的內容。天氣還沒讀到或讀不到時，改放時間 */
+export const chipHTML=(state,w,now)=>w&&(state==='ok'||state==='old')?`${svg(ICON[describe(w.code,w.day).icon],20,1.8)}${deg(w.temp)}°`:timeText(now).slice(0,5);
+
 export function startDashboard(el){
- el.innerHTML=`<p class="place">SHU CAMPUS · TAIPEI</p><p class="time"></p><p class="date"></p><div id="weather" hidden></div>
- <button type="button" aria-controls="weather"><i>${svg('M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',15,2.6)}${svg('M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7',15,2.6)}</i></button>`;
- const[time,date,box,btn]=['.time','.date','#weather','button'].map(s=>el.querySelector(s));
- const open=v=>{box.hidden=!v;el.classList.toggle('open',v);btn.setAttribute('aria-expanded',v);btn.setAttribute('aria-label',v?'收起天氣':'展開天氣')};
- btn.onclick=()=>open(box.hidden);open(false);
- startClock(now=>{time.textContent=timeText(now);const d=dateText(now);if(date.textContent!==d)date.textContent=d});
+ el.innerHTML=`<div id="today" inert><p class="time"></p><p class="date"></p><div id="weather"></div></div><button type="button" aria-controls="today"></button>`;
+ const[card,time,date,box,chip]=['#today','.time','.date','#weather','button'].map(s=>el.querySelector(s));
+ const open=v=>{card.inert=!v;el.classList.toggle('open',v);chip.setAttribute('aria-expanded',v)};
+ chip.onclick=()=>open(card.inert);open(false);
+ /* 點到別的地方就收起來，和右下角的圓鈕一樣 */
+ addEventListener('pointerdown',e=>{if(!card.inert&&!el.contains(e.target))open(false)},true);
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&!card.inert){open(false);chip.focus()}});
+ let state='loading',w=null;
+ const set=(e,k,v)=>{if(e[k]!==v)e[k]=v},label=now=>{const h=chipHTML(state,w,now);if(chip.dataset.now!==h){chip.dataset.now=h;chip.innerHTML=h;chip.setAttribute('aria-label',`時間和天氣，現在 ${chip.textContent}`)}};
+ startClock(now=>{set(time,'textContent',timeText(now).slice(0,5));set(date,'textContent',dateText(now));label(now)});
  /* 網址加 ?rain=1～3 可以預覽小、中、大雨，不影響面板上的真實天氣 */
  const demo=/[?&]rain=([0-3])(&|$)/.exec(location.search);
- startWeather((state,w)=>{box.innerHTML=weatherHTML(state,w,Date.now());setRain(demo?+demo[1]:wet(state,w))});
- /* 選了教室就收起天氣，把畫面留給地圖 */
- let was=document.body.dataset.mode;
- new MutationObserver(()=>{const m=document.body.dataset.mode;if(m===was)return;was=m;if(m==='card')open(false)}).observe(document.body,{attributes:true,attributeFilter:['data-mode']});
+ startWeather((s,v)=>{state=s;w=v;box.innerHTML=weatherHTML(s,v,Date.now());label(new Date());setRain(demo?+demo[1]:wet(s,v))});
  el.hidden=false}

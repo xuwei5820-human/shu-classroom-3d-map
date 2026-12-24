@@ -14,27 +14,33 @@ h2,h3,p{margin:0}
 #tags span{position:absolute;left:0;top:0;color:#26141a;font-size:13px;font-weight:500;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff}
 #tags span.me{background:#1769d2;color:#fff;font-weight:700;padding:5px 10px;border-radius:14px;text-shadow:none;z-index:3}
 
-/* 懸浮島 */
-#island{--y:calc(env(safe-area-inset-top) + 12px);position:fixed;z-index:5;left:50%;top:var(--y);width:min(420px,100vw - 24px);transform:translateX(-50%);border-radius:30px;overflow:hidden;transition:top .45s var(--ease),height .45s var(--ease),width .45s var(--ease),transform .45s var(--ease)}
-#island[data-mode=center]{top:42%;transform:translate(-50%,-50%)}
-#island[data-mode=card]{top:9%}
-#island[data-mode=pill]{width:min(400px,100vw - 24px)}
+/* 浮在地圖上的東西（搜尋、天氣小片、圓鈕）都用同一種底色和陰影，圖示不另外包色塊 */
+:root{--panel:light-dark(#fffffff5,#1b2433f2);--lift:0 8px 28px #0000002e,0 1px 2px #0000001f,inset 0 0 0 .5px light-dark(#0000000f,#ffffff1f)}
+#menu svg,.cup{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* 懸浮島：固定在上方 */
+#island{--y:calc(env(safe-area-inset-top) + 12px);position:fixed;z-index:5;left:50%;top:var(--y);width:min(420px,100vw - 24px);transform:translateX(-50%);border-radius:28px;overflow:hidden;transition:height .45s var(--ease)}
 #inner{padding:14px}
-/* 玻璃底色：比套件預設再實一點，字壓在大樓上才讀得清楚 */
-#island,#tab{--ag-tint:light-dark(#ffffff80,#101a2b80)!important}
-#island:not(.ag-glass),#tab:not(.ag-glass){background:light-dark(#ffffffb8,#101a2bc4);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-#f label{display:block;font-size:21px;font-weight:700;line-height:1.3;padding:4px 6px 10px}
-.field{position:relative}
-#q{width:100%;height:52px;border:1px solid var(--line);border-radius:26px;background:var(--fill);padding:0 52px 0 18px;font-size:17px;font-weight:500}
+#island{--ag-tint:var(--panel)!important;box-shadow:var(--lift)}
+#island:not(.ag-glass){background:var(--panel)}
+#island:has(#q:focus-visible){outline:2px solid light-dark(#0000004d,#ffffff66)}
+#f label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#island:is([data-mode=center],[data-mode=typing]) #inner{padding:0}
+/* 放大鏡：搜尋框和縮起來的膠囊長得一樣 */
+.field,#pill{position:relative}
+.field::before,#pill::before{content:"";position:absolute;left:20px;top:17px;width:22px;height:22px;background:currentColor;opacity:.75;-webkit-mask:var(--find);mask:var(--find)}
+:root{--find:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L20.5 20.5'/%3E%3C/svg%3E") center/contain no-repeat}
+#q{display:block;width:100%;height:56px;border:0;background:none;padding:0 54px;font-size:17px;font-weight:500}
+#q:focus{outline:none}
 #q::placeholder{color:var(--soft);opacity:1;font-weight:400}
-#clear{position:absolute;right:2px;top:2px;width:48px;height:48px;border:0;background:none;font-size:24px}
-#list{margin:0;padding:0;list-style:none;overflow:auto;overscroll-behavior:contain;max-height:calc(var(--seen,100vh) - 160px)}
-#list:not(:empty){margin-top:8px}
+#clear{position:absolute;right:4px;top:4px;width:48px;height:48px;border:0;background:none;font-size:24px}
+#list{margin:0;padding:0;list-style:none;overflow:auto;overscroll-behavior:contain;max-height:calc(var(--seen,100vh) - 100px)}
+#list:not(:empty){padding:0 8px 8px}
 #list button{display:flex;gap:10px;align-items:center;width:100%;min-height:50px;border:0;background:none;text-align:left;padding:6px 10px;border-radius:14px;line-height:1.3}
 #list .cur button,#list button:active{background:var(--fill)}
 #list strong{flex:none;min-width:58px}#list em{font-style:normal;flex:1}#list i{font-style:normal;color:var(--soft);font-size:14px;flex:none;max-width:42%;text-align:right}
 #list p{padding:10px}
-#pill{display:block;width:100%;min-height:48px;margin:-7px 0;border:0;background:none;font-size:17px;font-weight:700;text-align:left;padding:0 8px}
+#pill{display:block;width:calc(100% + 28px);height:56px;margin:-14px;border:0;background:none;color:var(--soft);font-size:17px;text-align:left;padding:0 54px}
 #card{position:relative}
 #card h2{font-size:32px;line-height:1.1;font-weight:900;padding:2px 48px 0 6px}#card h2.name{font-size:21px;line-height:1.35;padding-top:6px}
 #card p{padding:0 6px;margin-top:6px}
@@ -51,10 +57,39 @@ h2,h3,p{margin:0}
 .now b{display:block;font-size:18px}.now span{font-size:15px;color:var(--soft)}
 .more{border-top:1px solid var(--line);margin-top:10px;padding-top:4px;max-height:52vh;overflow:auto}
 
+/* 冰水地圖。--cold 是按下後和選到的標籤底色 */
+/* --chill 是同一個色的圖示版，晚上要亮一點才看得到 */
+:root{--cold:#0d5c75;--chill:light-dark(#0d5c75,#8bd3e6)}
+#tags button.ice{display:grid;grid-template-columns:auto auto;gap:0 5px;align-items:center;text-align:left;padding:4px 9px 4px 6px}
+#tags button.ice .cup{grid-row:1/3;width:22px;height:22px;color:var(--cold)}
+#tags button.ice i{font-style:normal;font-size:12px;font-weight:500}
+#tags button.ice b{margin:0;color:var(--cold);font-size:14px}
+#tags button.ice.on{background:var(--cold);padding:6px 12px 6px 8px}#tags button.ice.on :is(.cup,b){color:#fff}
+.two.one{grid-template-columns:1fr}
+#card h3{font-size:14px;color:var(--soft);padding:0 6px;margin-top:14px}
+.spots{list-style:none;margin:6px 0 0;padding:0}
+.spots button{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;width:100%;min-height:54px;border:0;border-top:1px solid var(--line);background:none;text-align:left;padding:6px;line-height:1.35}
+.spots b{font-size:16px}.spots span{grid-column:1;font-size:14px;color:var(--soft)}.spots i{grid-area:1/2/3;font-style:normal;font-weight:700}
+
+/* 右下角的圓鈕。#menu 只負責排列，不擋地圖；#dim 是展開時的淡淡遮罩 */
+#dim{position:fixed;inset:0;z-index:6;background:#0a101a59;opacity:0;pointer-events:none;transition:opacity .25s}
+body:has(#menu.open) #dim{opacity:1;pointer-events:auto}
+#menu{position:fixed;z-index:6;right:14px;bottom:calc(34px + env(safe-area-inset-bottom));pointer-events:none}
+#menu,#tools{display:grid;gap:10px;justify-items:end}
+#menu button{pointer-events:auto;height:54px;border:0;border-radius:27px;background:var(--panel);color:var(--ink);box-shadow:var(--lift)}
+#tools button{display:flex;align-items:center;gap:12px;padding:0 17px 0 20px;font-size:17px;font-weight:600;transform-origin:100% 100%;transition:opacity .2s,transform .35s var(--ease),visibility .2s}
+#menu.open #tools button:nth-last-child(2){transition-delay:.04s}
+#menu:not(.open) #tools button{opacity:0;transform:translateY(24px) scale(.7);visibility:hidden;pointer-events:none}
+#fold{display:grid;place-items:center;width:54px;padding:0}
+#fold svg{grid-area:1/1;transition:opacity .2s,transform .35s var(--ease)}
+#menu:not(.open) .cross{opacity:0;transform:rotate(-90deg) scale(.6)}
+#menu.open #fold svg:not(.cross){opacity:0;transform:rotate(90deg) scale(.6)}
+/* 冰水地圖開著時，圓鈕換成杯子 */
+#menu:has(#ice[aria-pressed=true]) .dots,#menu:not(:has(#ice[aria-pressed=true])) #fold .cup{display:none}
+#ice[aria-pressed=true],#fold .cup{color:var(--chill)}
+body.side #menu{visibility:hidden}
+
 /* 側頁 */
-#tab{position:fixed;z-index:4;right:0;top:62%;width:48px;height:124px;border:0;border-radius:24px 0 0 24px;padding:0;font-weight:700;transition:transform .3s}
-#tab span:not(.ag-refract){writing-mode:vertical-rl;letter-spacing:.12em}
-body[data-mode=typing] #tab,body.side #tab{transform:translateX(100%)}
 #veil{position:fixed;inset:0;z-index:6}
 #side{position:fixed;z-index:7;top:0;right:0;bottom:0;width:min(340px,86vw);display:flex;flex-direction:column;border-radius:28px 0 0 28px;background:var(--sheet);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);transform:translateX(100%);visibility:hidden;transition:transform .35s cubic-bezier(.32,.72,0,1),visibility 0s .35s;padding-top:env(safe-area-inset-top)}
 body.side #side{transform:none;visibility:visible;transition:transform .35s cubic-bezier(.32,.72,0,1)}
@@ -70,8 +105,9 @@ body.side #side{transform:none;visibility:visible;transition:transform .35s cubi
 .rooms{display:flex;flex-wrap:wrap;gap:8px}
 .rooms button{min-height:44px;border:1px solid var(--line);border-radius:14px;background:var(--fill);padding:6px 12px;text-align:left;font-size:15px;line-height:1.3}
 
-#credit{position:fixed;z-index:3;left:12px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:12px;line-height:1.4;padding:3px 10px;border-radius:12px;color:var(--ink);background:light-dark(#ffffffc2,#101a2bb3)}
+/* 版權文字：不加底框，靠陰影在亮的和暗的地面上都看得到 */
+#credit{position:fixed;z-index:3;left:16px;bottom:calc(9px + env(safe-area-inset-bottom));font-size:11px;line-height:1.4;color:#fff;text-shadow:0 0 3px #000c,0 0 8px #0009}
 #credit a{color:inherit}
 #nogl,#wait{position:fixed;inset:62% 64px auto;text-align:center}
-@media(min-width:900px){#island[data-mode=card]{top:24px}#side{width:380px}}
+@media(min-width:900px){#side{width:380px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

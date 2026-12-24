@@ -44,6 +44,20 @@ export async function build3D(data,app,ui){
   a1:{eye:[147.5,2.6,86],look:[136.5,3.2,69.5],fov:48},a2:{eye:[143.6,2.6,80.4],look:[160,5,112],fov:48},a3:{eye:[181.5,2.6,194.5],look:[150,6.5,203.5],fov:48},a4:{eye:[119.6,2.6,219.8],look:[141,6.5,256],fov:48},a5:{eye:[141.4,2.8,253.6],look:[127.5,6.2,252.6],fov:56}};
  const {lab,pin,drawTags}=createLabels(data,cam,document.getElementById('tags'),ui);
 
+ /* 冰水地圖：開著時收起平常的標籤，每個有冰水的大樓放一個冰水標籤 */
+ const own=lab.filter(l=>l!==pin);let ice=[];
+ const water=(spots,tap)=>{for(const t of ice){lab.splice(lab.indexOf(t),1);t.e.remove()}
+  ice=(spots||[]).map(({b,html},i)=>{const e=document.createElement('button');e.innerHTML=html;e.onclick=()=>tap(b);document.getElementById('tags').append(e);const t={e,b,i,nudge:true,v:new THREE.Vector3(b.cx,(b.crown||b.top)+7,b.cz)};lab.push(t);return t});paint()};
+ /* 整張冰水地圖：反覆調整距離和中心，讓每個標籤都落在卡片和時間面板之間。角度是試算過、手機上能拉最近又最不擠的一個 */
+ const survey=()=>{const phone=innerWidth<900,az=phone?-1.9:.2,pol=phone?.62:.8,eye=new THREE.PerspectiveCamera(base,W/H,1,5000),at=new THREE.Vector3(-60,0,60),p=new THREE.Vector3();let d=900;
+  const T=app.pad.top+58,half=ice.map(t=>t.e.offsetWidth/2+10),D=H-Math.max(app.pad.bottom,app.low||0)-10,tall=2*Math.tan(base*Math.PI/360)/H;
+  for(let n=0;n<14;n++){eye.position.setFromSphericalCoords(d,pol,az).add(at);eye.lookAt(at);eye.updateMatrixWorld();
+   const xs=[],ys=[];let l=0,r=0;for(const t of ice){p.copy(t.v).project(eye);xs.push((p.x+1)*W/2);ys.push((1-p.y)*H/2-oyTo)}
+   xs.forEach((x,i)=>{if(x-half[i]<xs[l]-half[l])l=i;if(x+half[i]>xs[r]+half[r])r=i});
+   const L=half[l],R=W-half[r],x0=xs[l],x1=xs[r],y0=Math.min(...ys),y1=Math.max(...ys),dx=((x0+x1)-(L+R))/2*d*tall,dy=((y0+y1)-(T+D))/2*d*tall/Math.cos(pol);
+   at.x+=Math.cos(az)*dx+Math.sin(az)*dy;at.z+=-Math.sin(az)*dx+Math.cos(az)*dy;d*=Math.max((x1-x0)/(R-L),(y1-y0)/(D-T))}
+  go(at.x,0,at.z,Math.max(400,d),az,pol)};
+
  /* 遠看不到的細節（窗框、欄杆、樹籬）：離中心太遠就不畫，預設 420 公尺，舍我樓的窗框最多最細，280 公尺外就看不到。鏡頭越低，遠處越容易被擋住，所以周邊房屋的距離跟著縮短；手機環繞時全部再縮短，守住手機的三角形上限（見 CLAUDE.md） */
  const fine=[[shewo.origin.x,shewo.origin.z,shewo.fine,280],[214,24,comm.fine],...north.fine,...statue.fine,...forum.fine,...plaza.fine,...posts],lod=()=>{const lite=thumb.matches&&roaming();for(const[x,z,L,far=420,from=0,low=.4]of fine){const v=Math.hypot(cam.position.x-x,cam.position.y,cam.position.z-z),k=far<=420?lite?.5:ground?.55:1:ground?low:Math.min(1,.4+cam.position.y/840)*(lite?.5:1),on=v<far*k&&v>=from*k;for(const e of L)e.visible=on}};
  let W=1,H=1,oy=0,oyTo=0,until=0,fly=null,raf=0,way=null;
@@ -75,11 +89,12 @@ export async function build3D(data,app,ui){
  const paint=()=>{
   if(roomBox){sc.remove(roomBox);roomBox.geometry.dispose();roomBox=null}
   for(const m of[shewo,halls])m.select(app.sel,!!(app.sel&&BOX[app.sel.code]));
-  pin.off=true;for(const b of B)b.tag.off=false;
+  pin.off=true;for(const l of own)l.off=ice.length>0;
+  for(const t of ice){const on=app.sel?.b===t.b;t.e.className=on?'ice on':'ice';t.pr=on?-1:t.i;t.w=t.hh=0}
   if(app.sel&&app.sel.f!=null){const b=app.sel.b,y=b.y0+(app.sel.f>0?(app.sel.f-1)*b.h:app.sel.f*b.h);let x=b.cx,z=b.cz;const low=b.low&&/^S10[123]$/.test(app.sel.code||'');
    if(BOX[app.sel.code]){const p=BOX[app.sel.code],s=new THREE.Shape(p.map(q=>new THREE.Vector2(q[0],-q[1]))),g=new THREE.ExtrudeGeometry(s,{depth:b.h-.6,bevelEnabled:false});g.rotateX(-Math.PI/2);roomBox=put(g,ROOM,y+.3,{renderOrder:6});x=(p[0][0]+p[2][0])/2;z=(p[0][1]+p[2][1])/2}
    else if(low){x=b.low.reduce((s,p)=>s+p[0],0)/6;z=b.low.reduce((s,p)=>s+p[1],0)/6}
-   pin.e.textContent=(app.sel.code||b.name)+' · '+fl(app.sel.f);pin.v.set(x,y+b.h+1.5,z);pin.w=pin.hh=0;pin.off=false;b.tag.off=true;
+   pin.e.textContent=(app.sel.code||b.name)+' · '+fl(app.sel.f);pin.v.set(x,y+b.h+1.5,z);pin.w=pin.hh=0;pin.off=ice.length>0;b.tag.off=true;
   }
   r.shadowMap.needsUpdate=true;wake()};
  const lens=(fov,g=false)=>{base=fov;ground=g;el.classList.remove('inside');route.visible=path.visible=!g;trail.visible=false;for(const e of gate.inside)e.visible=g;for(const l of lab)l.far=g&&l!==pin;Object.assign(ctl,g?{minDistance:12,maxPolarAngle:1.95}:{minDistance:55,maxPolarAngle:1.4});fit();cam.updateProjectionMatrix()};
@@ -91,21 +106,21 @@ export async function build3D(data,app,ui){
   if(g||p.position){const e=g?new THREE.Vector3(...p.eye):new THREE.Vector3(p.position[0]+o.x,p.position[1]+.5,p.position[2]+o.z),b=g?new THREE.Vector3(...p.look):new THREE.Vector3(p.target[0]+o.x,p.target[1],p.target[2]+o.z),q=new THREE.Spherical().setFromVector3(e.clone().sub(b));lens(p.fov,!p.air);/* 山洞裡不下雨 */if(name==='tunnel')el.classList.add('inside');if(p.near)ctl.minDistance=p.near;trail.visible=!!p.air;return go(b.x,b.y,b.z,q.radius*(p.air&&innerWidth<900?Math.min(2.8,innerHeight/free()):1),q.theta,q.phi)}
   const f=app.sel&&app.sel.f||0;lens(p.fov);go(p.target[0]+o.x,p.target[1]==='floor'?(f-.5)*shewo.H:p.target[1],p.target[2]+o.z,p.distance*Math.max(1,wide()*.95),p.azimuth,p.polar)};
  const focus=()=>{lens(38);const s=app.sel,b=s&&s.b;shadowAt(...(b?[b.detail?shewo.origin.x:b.cx,b.detail?shewo.origin.z:b.cz,b.detail?72:95]:[-40,70,420]));
-  if(!s)return home();
+  if(!s)return ice.length?survey():home();
   if(b.detail&&!(s.f<0)&&!/^S10[123]$/.test(s.code||''))return preset(s.f?'cutaway':'overview');
   const y=s.f==null?b.top*.45:s.f>0?b.y0+(s.f-.5)*b.h:b.y0+s.f*b.h*.6;
   go(b.cx,y,b.cz,(s.f==null?200:165)*Math.max(1,wide()*.9),AZ[b.id]??-.45,s.f<0?.85:1.05)};
  /* 路線：從起點畫到大樓旁。鏡頭轉到「往前走就是往畫面上方」 */
  const glow=(c,o=1)=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.55,depthTest:false,transparent:true,opacity:o}),RED=glow(0xe8114f,.92),BLUE=glow(0x1769d2),WHITE=glow(0xffffff);
  const clear=()=>{if(!way)return;for(const e of way.all){sc.remove(e);e.geometry.dispose()}lab.splice(lab.indexOf(way.tag),1);way.tag.e.remove();way=null;wake()};
- const guide=(pts,name)=>{clear();lens(38);
+ const guide=(pts,name,least=170)=>{clear();lens(38);
   const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]),mid=[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2],R=Math.max(45,...pts.map(p=>Math.hypot(p[0]-mid[0],p[1]-mid[1]))),half=Math.tan(base*Math.PI/360),dist=R*1.2/Math.min(half*W/H,half*free()/innerHeight),w=Math.min(7,Math.max(2.4,dist*.009)),y=p=>Math.max(0,hill(p[0],p[1]))+1.6;
   const v=[],n=pts.length-1;for(let i=0;i<n;i++){const a=pts[i],b=pts[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/l*w/2,uz=(b[1]-a[1])/l*w/2,A=[a[0]-ux*.6,a[1]-uz*.6],B2=[b[0]+ux*.6,b[1]+uz*.6],ya=y(a),yb=y(b);v.push(A[0]-uz,ya,A[1]+ux,B2[0]+uz,yb,B2[1]-ux,A[0]+uz,ya,A[1]-ux,A[0]-uz,ya,A[1]+ux,B2[0]-uz,yb,B2[1]+ux,B2[0]+uz,yb,B2[1]-ux)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(v.map((_,i)=>i%3===1?1:0),3));g.setDrawRange(0,0);
   const line=put(g,RED,0,{renderOrder:6}),dot=(p,r,m,o)=>{const e=put(new THREE.CylinderGeometry(r,r,.2,28),m,y(p)+.2,{renderOrder:o});e.position.x=p[0];e.position.z=p[1];return e},s=pts[0],t=pts[n];
   const e=document.createElement('span');e.className='me';e.textContent=name;document.getElementById('tags').append(e);const tag={e,v:new THREE.Vector3(s[0],y(s)+w*2,s[1]),pr:-2};lab.push(tag);
   way={line,n,t:0,from:performance.now()+(still.matches?0:700),tag,all:[line,dot(s,w*1.5,WHITE,7),dot(s,w*1.05,BLUE,8),dot(t,w*1.2,WHITE,7),dot(t,w*.8,RED,8)]};
-  go(mid[0],0,mid[1],Math.max(170,dist),Math.atan2(s[0]-t[0],s[1]-t[1]),.62)};
+  go(mid[0],0,mid[1],Math.max(least,dist),Math.atan2(s[0]-t[0],s[1]-t[1]),.62)};
  /* 點選大樓 */
  let dn=null;const ray=new THREE.Raycaster();
  r.domElement.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY,performance.now()];ui.touchMap()});
@@ -126,7 +141,7 @@ export async function build3D(data,app,ui){
  app.extra=async()=>{for(const[f,build]of[['town.json',t=>[[150,160,buildTown(t,data.site,stage,mats,(x,z)=>Math.max(hill(x,z),rise(x,z))).fine]]],['street.json',t=>buildStreet(t,data.site,stage,mats).fine],['surround.json',t=>buildSurround(t,stage,mats,hill,bounds,asphalt).fine]])
   try{const t=await get(f);await calm();fine.push(...build(t));r.shadowMap.needsUpdate=true;wake()}catch(e){console.error(e)}
   await calm();await bronze()};
- app.view={paint,focus,size,home,tour,preset,guide,clear,wake,info:r.info};theme();
+ app.view={paint,focus,size,home,tour,preset,guide,clear,water,wake,info:r.info};theme();
  cam.position.set(-20,560,520);ctl.target.set(-45,0,62);size();
  /* 先在背景編譯材質再畫第一張，避免卡住 */
  await r.compileAsync(sc,cam);on=true;wake()}

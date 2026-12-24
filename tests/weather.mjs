@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mock} from 'node:test';
 import {timeText,dateText,dayKey} from '../island-test/clock.js';
 import {API,EVERY,KEEP,describe,parse,retryIn,startWeather,status,tomorrow,wet} from '../island-test/weather.js';
-import {weatherHTML} from '../island-test/dashboard.js';
+import {chipHTML,weatherHTML} from '../island-test/dashboard.js';
 
 let n=0,bad=0;
 const test=(name,f)=>{n++;try{f()}catch(e){bad++;console.error('不通過：',name,'\n ',e.message)}};
@@ -46,6 +46,9 @@ test('四種狀態',()=>{const w={got:0};assert.equal(status(null,0,0),'loading'
 
 /* 畫面文字 */
 const now=at('2026-12-24T09:05:00Z'),html=(s,j=sample())=>weatherHTML(s,s==='ok'||s==='old'?parse(j):null,now).replace(/<svg.*?<\/svg>/g,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+const chip=(s,j=sample())=>chipHTML(s,s==='ok'||s==='old'?parse(j):null,now).replace(/<[^>]+>/g,'');
+test('小片放氣溫',()=>{assert.equal(chip('ok'),'23°');assert.equal(chip('old'),'23°')});
+test('沒有天氣時小片改放時間',()=>{assert.equal(chip('loading'),'17:05');assert.equal(chip('error'),'17:05')});
 test('正常',()=>{const t=html('ok');for(const s of['23°','多雲','體感 24°','濕度 76%','降雨 0 mm','明天 13–20°','降雨機率 96%','17:00 更新','Open-Meteo'])assert.ok(t.includes(s),`少了「${s}」：${t}`)});
 test('不顯示風速',()=>{assert.ok(!/風/.test(html('ok')));assert.ok(!API.includes('wind'))});
 test('用上一筆時要註明時間',()=>assert.ok(html('old').includes('沒有更新，這是 17:00 的資料')));
