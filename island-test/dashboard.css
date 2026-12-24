@@ -1,0 +1,20 @@
+/* 左下角的天氣小片和點開的卡片。顏色用 app.css 的 --panel，和搜尋框、圓鈕同一種 */
+#dash{position:fixed;z-index:5;left:12px;bottom:calc(41px + env(safe-area-inset-bottom));display:grid;gap:10px;justify-items:start;pointer-events:none}
+#dash>*{pointer-events:auto;border:0;background:var(--panel);color:var(--ink);box-shadow:var(--lift)}
+#dash>button{display:flex;align-items:center;gap:6px;height:40px;padding:0 14px 0 12px;border-radius:20px;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+#today{width:max-content;max-width:calc(100vw - 24px);padding:16px 18px;border-radius:24px;font-size:13px;line-height:1.6;transform-origin:0 100%;transition:opacity .2s,transform .35s var(--ease),visibility .2s}
+#dash:not(.open) #today{opacity:0;transform:scale(.85);visibility:hidden;pointer-events:none}
+#today .time{font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#today .date,#today .soft2{color:var(--soft)}
+#weather{margin-top:10px}
+#weather .main{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600}
+#weather .main b{font-weight:600}
+#weather a{color:inherit}
+
+/* 手機打字時鍵盤會佔掉下半部，先藏起來 */
+@media(max-width:959px){body[data-mode=typing] :is(#dash,#menu){visibility:hidden}}
+
+/* 雨絲（rain.js）。在地圖上面、標籤和面板下面；下雨時白天的天空變灰，和 scene.js 同一色 */
+#rain{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#stage.inside~#rain,.no3d #rain{display:none}
+:root[data-rain] body{background:light-dark(#8b98a3,#16253b)}
