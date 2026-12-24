@@ -1,0 +1,17 @@
+# 網站用不到的檔案，部署到 Vercel 時不放上去
+
+# 說明、測試和產生資料的工具
+/docs
+/tests
+/tools
+/README.md
+/CLAUDE.md
+
+# 只留在本機的檔案
+/.claude
+/HANDOFF.md
+/LOG.md
+/reference
+/ui-mockups
+/gps-test
+.env*
