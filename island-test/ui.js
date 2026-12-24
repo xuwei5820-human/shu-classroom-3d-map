@@ -1,23 +1,22 @@
 import {fl} from '../js/data-adapter.js';
 import {norm,findPlaces} from '../js/search.js';
+import {story,groupWater,rankWater} from './water.js';
 
 /* 步道資料要用到才載入，不拖慢開頁 */
 const paths=()=>import('./route.js');
 
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const story=f=>f>0?`${f} 樓`:f<0?`地下 ${-f} 樓`:'';
 const metres=v=>v<1000?`${Math.max(10,Math.round(v/10)*10)} 公尺`:`${(v/1000).toFixed(1)} 公里`;
 
 export function createUI({B,byId,idx,BOX,site},find,app){
-const isle=$('island'),inner=$('inner'),form=$('f'),q=$('q'),list=$('list'),pill=$('pill'),card=$('card'),side=$('side'),tab=$('tab'),veil=$('veil');
-let hits=[],cur=0,goal=null,job=null,timer=0,shown=null,spot=null;
+const isle=$('island'),inner=$('inner'),form=$('f'),q=$('q'),list=$('list'),pill=$('pill'),card=$('card'),side=$('side'),tab=$('tab'),veil=$('veil'),cup=$('ice'),menu=$('menu'),tools=$('tools'),knob=$('fold');
+let hits=[],cur=0,goal=null,job=null,timer=0,shown=null,spot=null,ice=null;
 
-/* ── 懸浮島：center 置中、typing 打字、card 卡片、pill 膠囊 ── */
-/* 搜尋框在正中央時，讓校園往下移一點，不被框蓋住 */
-const below=()=>({top:innerHeight*(innerWidth<900?.14:.26),bottom:0});
-function settle(){const r=isle.getBoundingClientRect(),m=isle.dataset.mode;app.cover=r;
- app.pad=m==='center'?below():{top:Math.min(r.bottom,innerHeight*.5),bottom:36};app.view?.size()}
+/* ── 懸浮島：固定在上方。center 搜尋、typing 打字、card 卡片、pill 膠囊 ── */
+/* 鏡頭要讓開的範圍。寬螢幕環繞時多讓一點，校園才會在畫面中間，不會下半部都是民宅 */
+const room=low=>{app.pad=isle.dataset.mode==='center'&&innerWidth>=900?{top:innerHeight*.26,bottom:0}:{top:Math.min(low,innerHeight*.5),bottom:36};app.view?.size()};
+function settle(){app.cover=isle.getBoundingClientRect();room(app.cover.bottom)}
 function mode(m,show){
  const from=isle.offsetHeight;for(const e of[form,pill,card])e.hidden=e!==show;
  document.body.dataset.mode=isle.dataset.mode=m;fit(from);
@@ -28,7 +27,9 @@ function fit(from=isle.offsetHeight){
  isle.style.height='auto';const to=inner.offsetHeight;isle.style.height=from+'px';isle.offsetHeight;isle.style.height=to+'px';
  app.glass?.morph(true);clearTimeout(timer);timer=setTimeout(()=>{app.glass?.morph(false);settle()},460);
  /* 鏡頭先照變形後的位置算，不等動畫結束 */
- const m=isle.dataset.mode,top=parseFloat(getComputedStyle(isle).getPropertyValue('--y'))||12;app.pad=m==='center'?below():{top:Math.min(innerHeight*.5,(m==='card'?innerHeight*.09:top)+to),bottom:36};app.view?.size()}
+ room(isle.offsetTop+to)}
+/* 計時器可能比動畫早到，量到移動中的位置，所以動畫真的停下時再量一次 */
+isle.addEventListener('transitionend',e=>{if(e.target===isle&&e.propertyName==='height')settle()});
 new ResizeObserver(()=>{if(isle.style.height!==inner.offsetHeight+'px')fit()}).observe(inner);
 const setHash=h=>{try{history.replaceState(null,'',h?'#'+h:location.pathname+location.search)}catch{}};
 const scene=()=>{app.view?.clear();app.view?.paint();app.view?.focus()};
@@ -36,21 +37,21 @@ const put=(html,m='card')=>{card.innerHTML=html;mode(m,card)};
 const X='<button type="button" class="x" data-do="home" aria-label="關閉，重新搜尋">×</button>';
 
 function halt(){job?.stop?.();job=shown=spot=null}
-function home(focus){halt();goal=null;app.sel=null;setHash('');q.value='';list.innerHTML='';$('clear').hidden=true;mode('center',form);scene();if(focus)q.focus()}
+function home(focus){halt();dry();goal=null;app.sel=null;setHash('');q.value='';list.innerHTML='';$('clear').hidden=true;mode('center',form);scene();if(focus)q.focus()}
 /* 手指碰地圖：收鍵盤；還沒選教室時把對話框縮成膠囊，讓出畫面 */
 function touchMap(){q.blur();shut();if(!goal&&!form.hidden){list.innerHTML='';mode('pill',pill)}}
 pill.onclick=()=>{mode('center',form);q.focus()};
 
 /* ── 選到教室或大樓：先問要不要用位置帶路 ── */
 const place=r=>r.b.name+(r.f?' '+story(r.f):'');
-function ask(r){halt();goal=r;app.sel=r.f==null?{b:r.b}:r;setHash(r.code||r.b.id);q.value=r.code||r.use||r.b.name;q.blur();shut();
+function ask(r){halt();dry();goal=r;app.sel=r.f==null?{b:r.b}:r;setHash(r.code||r.b.id);q.value=r.code||r.use||r.b.name;q.blur();shut();
  const whole=r.f==null,see=whole?'':BOX[r.code]?'紅色方塊就是這間。':r.f?'亮起的是所在樓層，隔間位置還沒有資料。':'官網沒有寫在哪一樓。';
  put(`${X}<h2>${esc(whole?r.b.name:r.code||r.use)}</h2><p class="at">${whole?'':`<b>${esc(place(r))}</b>`}${!whole&&r.code?`<span>${esc(r.use)}</span>`:''}</p>
  ${r.guess?'<p class="warn">官網樓層表沒有這間。樓層是依號碼推測的，請再確認。</p>':''}${see?`<p class="soft">${see}</p>`:''}
  <p class="ask">要用你現在的位置帶路嗎？</p><div class="two"><button type="button" class="go" data-do="go">帶我去</button><button type="button" data-do="later">先不用</button></div><p class="soft">只抓一次位置，不上傳、不儲存。</p>`);scene();paths()}
 
 /* 縮成上方的島，點一下展開走法 */
-const TOP=(a,b)=>`<button type="button" class="now" data-do="more" aria-expanded="false"><b>${a}</b><span>${b}</span></button><button type="button" class="x" data-do="home" aria-label="關閉，重新搜尋">×</button>`;
+const TOP=(a,b,x=X)=>`<button type="button" class="now" data-do="more" aria-expanded="false"><b>${a}</b><span>${b}</span></button>${x}`;
 const how=b=>`<p>${b.how}</p>${b.tip?`<p class="warn">${b.tip}</p>`:''}`;
 function later(){halt();const r=goal;put(`${TOP(esc(r.code||r.use||r.b.name),esc(r.f==null?r.b.name:place(r)))}<div class="more" hidden>${how(r.b)}<div class="two"><button type="button" class="go" data-do="go">帶我去</button><button type="button" data-do="home">找別間</button></div></div>`,'pill');app.view?.clear();app.view?.focus()}
 
@@ -59,14 +60,19 @@ const IOS=/iPhone|iPad/.test(navigator.userAgent);
 function stuck(title,why){halt();app.view?.clear();put(`${X}<h2 class="name">${title}</h2><p class="warn">${why}</p><div class="two"><button type="button" class="go" data-do="go">再試一次</button><button type="button" data-do="later">先看地圖</button></div>`)}
 const WHY={1:['手機沒有允許定位',(IOS?'到「設定 → 隱私權與安全性 → 定位服務 → Safari 網站」，改成「使用 App 期間」。':'點網址列左邊的圖示，在「權限」把「位置」打開。')+'從 LINE 或 IG 開的話，請改用 Safari 或 Chrome。'],0:['這個瀏覽器不能定位','請改用 Safari 或 Chrome 開這個網頁。']};
 
+/* 抓一次位置，帶路和冰水地圖共用。成功是 {p,m}，沒辦法用是 {why}，中途取消是 null。then 是「到學校後再按一次，」的下一句 */
+async function where(mine,then){
+ let p,m;try{m=await paths();if(job!==mine)return null;const l=m.locate();mine.stop=l.stop;p=await l.done}
+ catch(e){return job!==mine?null:{why:WHY[e.code]||['抓不到你的位置','確認手機的定位有打開，走到空曠一點的地方再試一次。']}}
+ if(job!==mine)return null;const far=m.offCampus(p.at);
+ if(far>400&&p.acc<far)return{why:['您似乎不在學校',`離校園約 ${metres(far)}。到學校後再按一次，${then}`]};
+ if(p.acc>100)return{why:['位置還不夠準',`現在的誤差約 ${metres(p.acc)}，可能會帶錯路。走到空曠的地方，並確認手機有開「精確位置」。`]};
+ return{p,m}}
+
 async function go(){halt();const mine=job={};
  put(`${X}<h2 class="name">定位中，請站好…</h2><p class="soft">通常幾秒就好。手機會問你要不要允許使用位置。</p>`);
- let p,m;try{m=await paths();if(job!==mine)return;const l=m.locate();mine.stop=l.stop;p=await l.done}
- catch(e){if(job!==mine)return;return stuck(...WHY[e.code]||['抓不到你的位置','確認手機的定位有打開，走到空曠一點的地方再試一次。'])}
- if(job!==mine)return;const far=m.offCampus(p.at);
- if(far>400&&p.acc<far)return stuck('您似乎不在學校',`離校園約 ${metres(far)}。到學校後再按一次，就會從您站的地方開始帶路。`);
- if(p.acc>100)return stuck('位置還不夠準',`現在的誤差約 ${metres(p.acc)}，可能會帶錯路。走到空曠的地方，並確認手機有開「精確位置」。`);
- lead(m.routeTo(p.at,goal.b),p.acc)}
+ const r=await where(mine,'就會從您站的地方開始帶路。');if(!r)return;if(r.why)return stuck(...r.why);
+ lead(r.m.routeTo(r.p.at,goal.b),r.p.acc)}
 
 /* ── 帶路 ── */
 function lead(w,acc){halt();const r=goal;if(!w)return stuck('這裡還沒有路線資料','換個位置再試一次。');
@@ -74,15 +80,44 @@ function lead(w,acc){halt();const r=goal;if(!w)return stuck('這裡還沒有路�
  put(`${here?TOP('你就在'+esc(r.b.name)+'旁邊',r.f?'上到 '+story(r.f):'抬頭就是'):TOP('往'+esc(place(r)),`從你的位置走約 ${w.minutes} 分鐘，${metres(w.length)}`)}
  <div class="more" hidden>${how(r.b)}${w.card?'<p class="warn">這條路會經過小門，要刷學生證。</p>':''}<p class="soft">${acc>30?`位置誤差約 ${metres(acc)}。`:''}路線只到大樓旁邊，入口位置還沒確認。${w.guess?'校內有一段走線是推估的。':''}</p><div class="two"><button type="button" class="go" data-do="go">更新我的位置</button><button type="button" data-do="home">找別間</button></div></div>`,'pill');
  app.view?.guide(shown,'你在這裡')}
+/* ── 冰水地圖：從右下角圓鈕進來。地圖只留冰水標籤，並自動說出走路最近的一台 ── */
+const NOICE='<button type="button" class="x" data-do="dry" aria-label="關閉冰水地圖">×</button>',GLASSES='<svg class="cup" aria-hidden="true"><use href="#cup"/></svg>';
+let taps=null;const water=async()=>{if(!taps){const r=await fetch(new URL('../data/water.json',import.meta.url));if(!r.ok)throw Error('water.json '+r.status);taps=groupWater((await r.json()).points,byId)}return taps};
+const same=(a,b)=>a===b||!!a.detail&&a.detail===b.detail; /* 舍我樓點 R 或 S 都算同一棟 */
+/* 標籤交給 3D；3D 還沒載好時，ready() 會再補一次 */
+const pour=()=>app.view?.water(ice&&ice.spots.map(s=>({b:s.b,html:`${GLASSES}<i>${esc(s.b.name)}</i><b>${s.short}</b>`})),b=>iceAt(b));
+function dry(){if(!ice)return;ice=null;cup.setAttribute('aria-pressed','false');pour()}
+async function findIce(){halt();goal=null;app.sel=null;setHash('');q.value='';list.innerHTML='';$('clear').hidden=true;q.blur();shut();
+ const mine=job={};ice={spots:[],acc:null};cup.setAttribute('aria-pressed','true');
+ put(`${NOICE}<h2 class="name">正在找離你最近的冰水…</h2><p class="soft">手機會問你要不要允許使用位置。只抓一次，不上傳、不儲存。</p>`);
+ try{const s=await water();if(job!==mine)return;ice.spots=s}catch(e){console.error(e);if(job===mine)put(`${NOICE}<h2 class="name">冰水資料沒有載入</h2><p class="warn">確認網路有連上，再試一次。</p><div class="two"><button type="button" class="go" data-do="water">再試一次</button></div>`);return}
+ lift();app.view?.clear();pour();app.view?.focus();
+ const r=await where(mine,'就會告訴您最近的冰水在哪裡。');if(!r)return;if(r.why)return iceAll(...r.why);
+ ice.spots=rankWater(r.p.at,ice.spots,r.m);ice.acc=r.p.acc;iceAt(ice.spots[0].b)}
+/* 天氣小片和圓鈕佔住最下面一排，鏡頭要避開 */
+const lift=()=>{app.low=innerHeight-knob.getBoundingClientRect().top};
+/* 清單：算得出距離時由近到遠 */
+const rows=skip=>`<ul class="spots">${ice.spots.map((s,i)=>s===skip?'':`<li><button type="button" data-ice="${i}"><b>${esc(s.b.name)} ${s.floors}</b><span>${esc(s.place)}</span>${ice.acc==null?'':`<i>${s.far?metres(s.far):'這棟'}</i>`}</button></li>`).join('')}</ul>`;
+/* 整張冰水地圖。title、why 是沒辦法算距離的原因 */
+function iceAll(title,why){halt();lift();app.sel=null;const n=ice.spots.reduce((t,s)=>t+s.list.length,0);
+ put(`${TOP(title||`冰水地圖，共 ${n} 台`,title?`點這裡看原因，和全部 ${n} 台冰水`:'點標籤看位置，點這裡看清單',NOICE)}<div class="more" hidden>${why?`<p class="warn">${why}</p>`:''}<div class="two one"><button type="button" class="go" data-do="water">${title?'再試一次':'更新我的位置'}</button></div>${rows()}</div>`,'pill');
+ app.view?.clear();app.view?.paint();app.view?.focus()}
+/* 其中一棟的冰水。有位置就畫路線，沒有就只看那一層 */
+function iceAt(b){const s=ice?.spots.find(s=>same(s.b,b));if(!s)return;halt();app.sel={b:s.b,f:s.floor,code:'',use:'冰水'};
+ const at=esc(s.b.name)+' '+s.floors,known=ice.acc!=null,here=known&&s.far<20,road=known&&s.far>0&&s.w;
+ put(`${TOP((known&&s===ice.spots[0]?'最近的冰水：':'')+at,esc(s.place)+(!known?'':s.far===0?'。你就在這棟':here?'。你就在旁邊':`。走約 ${metres(s.far)}，${s.w.minutes} 分鐘`),NOICE)}
+ <div class="more" hidden>${how(s.b)}${road&&road.card?'<p class="warn">這條路會經過小門，要刷學生證。</p>':''}<p class="soft">${known&&ice.acc>30?`位置誤差約 ${metres(ice.acc)}，最近的可能是隔壁那棟。`:''}${known?'距離算到大樓旁邊，不含上下樓。':''}冰水位置參考網路貼文，還沒到現場核對。</p><div class="two"><button type="button" class="go" data-do="water">${known?'更新我的位置':'找最近的'}</button><button type="button" data-do="all">看整張地圖</button></div><h3>其他冰水</h3>${rows(s)}</div>`,'pill');
+ app.view?.clear();app.view?.paint();if(road){shown=road.points;app.view?.guide(shown,'你在這裡',300)}else app.view?.focus()}
+cup.onclick=()=>{fold();ice?home():findIce()};
 /* 3D 比介面晚載好時，補上目前的教室和路線 */
-function ready(){scene();if(spot)app.view.preset(spot.preset);if(shown)app.view.guide(shown,'你在這裡')}
+function ready(){if(ice)pour();scene();if(spot)app.view.preset(spot.preset);if(shown)app.view.guide(shown,'你在這裡')}
 function more(){const m=card.querySelector('.more'),b=card.querySelector('.now');m.hidden=!m.hidden;b.setAttribute('aria-expanded',!m.hidden);fit()}
-card.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;({home:()=>home(true),go,later,more})[t.dataset.do]?.()});
+card.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.ice)return iceAt(ice.spots[t.dataset.ice].b);({home:()=>home(true),go,later,more,water:findIce,all:()=>iceAll(),dry:()=>home()})[t.dataset.do]?.()});
 
 function showB(b){ask({b})}
 /* 地標：說明卡加上走近看的視角 */
-function showPlace(p){halt();goal=null;app.sel=null;setHash(p.id);q.value='';q.blur();shut();spot=p;put(`${TOP(esc(p.name),'言論廣場')}<div class="more" hidden><h2 class="name">${esc(p.title)}</h2><p>${esc(p.text)}</p><p>${esc(p.directions)}</p></div>`,'pill');app.view?.clear();app.view?.paint();app.view?.preset(p.preset)}
-function showMsg(t,m){halt();goal=null;app.sel=null;shut();put(`${X}<h2 class="name">${esc(t)}</h2><p class="warn">${esc(m)}</p>`);scene()}
+function showPlace(p){halt();dry();goal=null;app.sel=null;setHash(p.id);q.value='';q.blur();shut();spot=p;put(`${TOP(esc(p.name),'言論廣場')}<div class="more" hidden><h2 class="name">${esc(p.title)}</h2><p>${esc(p.text)}</p><p>${esc(p.directions)}</p></div>`,'pill');app.view?.clear();app.view?.paint();app.view?.preset(p.preset)}
+function showMsg(t,m){halt();dry();goal=null;app.sel=null;shut();put(`${X}<h2 class="name">${esc(t)}</h2><p class="warn">${esc(m)}</p>`);scene()}
 
 /* ── 搜尋。find() 沿用正式版 ── */
 const choose=r=>r.place?showPlace(r.place):r.f==null?ask({b:r.b}):ask(r);
@@ -97,11 +132,17 @@ list.addEventListener('click',e=>{const t=e.target.closest('button');if(t)choose
 form.addEventListener('submit',e=>{e.preventDefault();suggest();if(hits[cur])choose(hits[cur])});
 $('clear').onclick=()=>{q.value='';suggest();q.focus()};
 
-/* ── 側頁：平常收在右邊，點了才打開 ── */
+/* ── 右下角的圓鈕：點了往上展開；選了功能、點到別的地方就收起來 ── */
+function fold(open=false){if(!open&&tools.contains(document.activeElement))knob.focus({preventScroll:true});
+ tools.inert=!open;menu.classList.toggle('open',open);knob.setAttribute('aria-expanded',open);knob.setAttribute('aria-label',open?'收起':'更多功能')}
+knob.onclick=()=>fold(tools.inert);
+addEventListener('pointerdown',e=>{if(!tools.inert&&!menu.contains(e.target))fold()},true);
+
+/* ── 側頁：從右下角圓鈕的「大樓清單」打開 ── */
 const VIEWS=[['從山洞口走進來',[['gate','山洞口'],['tunnel','山洞裡'],['exit','出山洞'],['studioG','播客直播間'],['studio','廣電大樓工地'],['exterior','言論廣場'],['statue','舍我爺爺'],['forum','舍我爺爺旁的平台'],['walk','舍我樓'],['plaza','學校廣場']]],['試院路和傳播學院',[['hall','大禮堂'],['side','學校側門'],['north','試院路校門'],['comm','傳播學院大門'],['shops','門外的店面'],['xinyuan','新苑宿舍'],['hilife','萊爾富']]],['從小門走到管院',[['alley','看全程'],['a1','小門'],['a2','試院路直走'],['a3','右轉試院路 1 巷'],['a4','左轉木柵路一段 117 巷'],['a5','管院側門'],['orb','管院噴水雕塑']]]];
 side.innerHTML=`<header><h2>大樓清單</h2><button type="button" class="x" data-shut aria-label="收起側頁">×</button></header><div class="pages">${B.map(b=>`<details name="page" data-b="${b.id}"><summary>${b.nocode?'':`<b>${b.id}</b>`}${esc(b.name)}</summary><div class="body"></div></details>`).join('')}
 <details name="page"><summary>沿路看看</summary><div class="body">${VIEWS.map(([t,v])=>`<h3>${t}</h3><div class="rooms">${v.map(([k,n])=>`<button type="button" data-v="${k}">${n}</button>`).join('')}</div>`).join('')}</div></details>
-<details name="page"><summary>關於這個網站</summary><div class="body"><p>學生自製，非官方。教室資料：<a href="https://www.shu.edu.tw/SHU-Building.aspx" target="_blank" rel="noopener">世新大學官網樓層表</a>（2026 年 12 月 22 日查詢）。平面輪廓、位置與步道：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>。周邊山坡：<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>（Mapzen；SRTM、GMTED2010 由美國地質調查局提供，ETOPO1 由 NOAA 提供）。部分走法參考 Dcard 學生整理。樓高、地形和外牆細節是示意，照片沒拍到的面是推估。</p></div></details></div>`;
+<details name="page"><summary>關於這個網站</summary><div class="body"><p>學生自製，非官方。教室資料：<a href="https://www.shu.edu.tw/SHU-Building.aspx" target="_blank" rel="noopener">世新大學官網樓層表</a>（2026 年 12 月 22 日查詢）。平面輪廓、位置與步道：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>。周邊山坡：<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>（Mapzen；SRTM、GMTED2010 由美國地質調查局提供，ETOPO1 由 NOAA 提供）。冰水位置：網路貼文「冰水地點速覽」（2026 年 12 月 25 日取得），還沒到現場核對。天氣：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY 4.0</a>），是氣象模型的估計值，不是現場測量。部分走法參考 Dcard 學生整理。樓高、地形和外牆細節是示意，照片沒拍到的面是推估。</p></div></details></div>`;
 /* 教室很多，翻開那一頁才產生 */
 side.addEventListener('toggle',e=>{const d=e.target,b=byId[d.dataset.b],body=d.querySelector('.body');if(!d.open||!b||body.childElementCount)return;
  body.innerHTML=`<p>${b.how}</p>${b.tip?`<p class="warn">${b.tip}</p>`:''}<button type="button" class="go" data-b="${b.id}">在地圖上看這棟</button>${Object.keys(b.f).map(Number).filter(f=>b.f[f].length).sort((x,y)=>(y||-99)-(x||-99)).map(f=>`<h3>${story(f)||'官網未標樓層'}</h3><div class="rooms">${b.f[f].map(r=>`<button type="button" data-r="${idx.indexOf(r)}">${r.code?`<b>${esc(r.code)}</b> `:''}${esc(r.use)}</button>`).join('')}</div>`).join('')}`},true);
@@ -109,10 +150,10 @@ side.addEventListener('toggle',e=>{const d=e.target,b=byId[d.dataset.b],body=d.q
 const hold=v=>{app.hold=v;app.view?.wake()};
 function openSide(){side.inert=false;hold(true);document.body.classList.add('side');veil.hidden=false;tab.setAttribute('aria-expanded','true');side.querySelector('[data-shut]').focus({preventScroll:true})}
 function shut(){if(side.inert)return;side.inert=true;hold(false);document.body.classList.remove('side');veil.hidden=true;tab.setAttribute('aria-expanded','false')}
-tab.onclick=openSide;veil.onclick=shut;
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!side.inert){shut();tab.focus()}});
+tab.onclick=()=>{fold();openSide()};veil.onclick=shut;
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!side.inert){shut();knob.focus()}else if(!tools.inert)fold()});
 side.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
- if('shut'in d){shut();tab.focus()}else if(d.r)ask(idx[d.r]);else if(d.b)showB(byId[d.b]);else if(site.landmarks.some(p=>p.preset===d.v))showPlace(site.landmarks.find(p=>p.preset===d.v));else if(d.v){halt();goal=null;app.sel=null;setHash('');shut();mode('pill',pill);app.view?.clear();app.view?.paint();app.view?.preset(d.v)}});
+ if('shut'in d){shut();knob.focus()}else if(d.r)ask(idx[d.r]);else if(d.b)showB(byId[d.b]);else if(site.landmarks.some(p=>p.preset===d.v))showPlace(site.landmarks.find(p=>p.preset===d.v));else if(d.v){halt();dry();goal=null;app.sel=null;setHash('');shut();mode('pill',pill);app.view?.clear();app.view?.paint();app.view?.preset(d.v)}});
 /* 往右滑收起側頁 */
 {let x=0,y=0;side.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});side.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(t.clientX-x>70&&Math.abs(t.clientY-y)<50)shut()},{passive:true})}
 
@@ -124,4 +165,5 @@ function open(h){const c=norm(decodeURIComponent(h||''));if(!c)return home();con
 /* 程式載好前就先打的字要留著 */
 const early=q.value;
 function start(h){open(h);if(early&&!goal){q.value=early;mode('typing',form);suggest()}}
-return{open,start,ready,showB,showMsg,showPlace,touchMap,q}}
+/* 地圖上的點選。冰水地圖開著時只認有冰水的大樓，不小心點到別的不會跳走 */
+return{open,start,ready,showB:b=>ice?iceAt(b):showB(b),showMsg:(t,m)=>ice||showMsg(t,m),showPlace:p=>ice||showPlace(p),touchMap,q}}
