@@ -1,0 +1,33 @@
+/* 左下角的時間和天氣面板。以手機為準，寬螢幕在最後放大 */
+/* 標題和時間用的窄體字，和 three.js 同一個來源；載不到就用系統字 */
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5.3.0/files/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+
+/* 顏色只改這兩段：--dash 是底色漸層（色號後兩碼是不透明度），--on 是文字，--ac 是天氣圖示，--btn 和 --bi 是縮放按鈕的底和圖示。
+   使用者選的（2026-12-25）：白天石板藍配藍天空，只有按鈕是赤陶 #B55328（原色號少一碼，最後一碼是補的）；晚上米白 #FAF9F6 配深棕 #8B4A2B */
+#dash{--dash:radial-gradient(125% 135% at 100% 0%,#56707fe0 0%,#2b3b47f0 45%,#141c23f5 88%);--on:#faf9f6;--ac:#faf9f6;--btn:#b55328;--bi:#faf9f6}
+@media(prefers-color-scheme:dark){#dash{--dash:linear-gradient(150deg,#faf9f6e6 0%,#ecd9cdd9 100%);--on:#2b2b2b;--ac:#8b4a2b;--btn:#8b4a2b33;--bi:#8b4a2b}}
+
+/* 玻璃層只負責模糊和邊光，底色由面板自己畫，漸層才出得來 */
+#dash{--ag-tint:transparent!important;background:var(--dash);--sign:"Barlow Condensed",system-ui,sans-serif;position:fixed;z-index:4;left:12px;bottom:calc(38px + env(safe-area-inset-bottom));max-width:calc(100vw - 84px);border-radius:14px;overflow:hidden;padding:8px 48px 9px 13px;color:var(--on);font-size:12px;line-height:1.45}
+#dash.open{z-index:5}
+#dash:not(.ag-glass){-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#dash .place{font:600 12px/1.3 var(--sign);letter-spacing:.06em}
+#dash .time{font:600 28px/1.1 var(--sign);font-variant-numeric:tabular-nums}
+#dash button{position:absolute;right:1px;top:1px;width:44px;height:44px;display:grid;place-items:center;border:0;padding:0;background:none}
+#dash button i{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;color:var(--bi);background:var(--btn)}
+#dash button:focus-visible{outline-color:var(--on);outline-offset:-4px;border-radius:12px}
+#dash.open button svg:first-child,#dash:not(.open) button svg:last-child{display:none}
+#weather{margin:7px -35px 0 0;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--on) 26%,transparent)}
+#weather .main{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
+#weather .main svg{width:19px;height:19px;color:var(--ac)}
+#weather .main b{font-size:17px}
+#weather a{color:inherit}
+
+/* 打字時鍵盤會佔掉下半部，先藏起來 */
+@media(max-width:959px){body[data-mode=typing] #dash{display:none}}
+@media(min-width:960px){
+ #dash{border-radius:16px;padding:12px 54px 12px 16px;font-size:13px}
+ #dash .place{font-size:16px}#dash .time{font-size:42px}#dash .date{font-size:14px;margin-top:2px}
+ #dash button{right:4px;top:4px}#dash button i{width:28px;height:28px}
+ #weather{margin:9px -38px 0 0;padding-top:8px}
+ #weather .main{font-size:16px;gap:8px}#weather .main svg{width:24px;height:24px}#weather .main b{font-size:21px}}

@@ -115,7 +115,7 @@ export async function build3D(data,app,ui){
   ray.setFromCamera({x:e.clientX/W*2-1,y:1-e.clientY/H*2},cam);const h=ray.intersectObjects([...pick,terrain])[0];
   if(h&&h.object.userData.place)ui.showPlace(data.site.landmarks.find(p=>p.id===h.object.userData.place));else if(h&&h.object.userData.site)ui.showMsg('廣電大樓',GONE+data.site.constructionNote);else if(h&&h.object.userData.b)ui.showB(h.object.userData.b)});
  const theme=()=>{const a=document.documentElement.dataset.theme,d=a?a==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
-  const c=new THREE.Color(d?'#16253b':'#a3adb4');sc.background=c;sc.fog=new THREE.Fog(c,700,2400);
+  const c=new THREE.Color(d?'#16253b':'#8fb3d3');sc.background=c;sc.fog=new THREE.Fog(c,700,2400);
   r.toneMappingExposure=d?1.05:.84;hemi.intensity=d?.9:2.35;hemi.color.set(d?0x9fb8e8:0xc9d6e2);sun.intensity=d?.6:2.4;sun.color.set(d?0xb9ccff:0xfff1dc);shewo.night(d);halls.night(d);wake()};
  new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
  addEventListener('resize',size);

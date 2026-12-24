@@ -13,8 +13,10 @@ async function main(){
  const data=adapt(campus,[shewo]),app={sel:null,view:null,pad:{top:0,bottom:0},cover:null,glass:null},ui=createUI(data,createFind(data),app);
  addEventListener('hashchange',()=>ui.open(location.hash.slice(1)));
  ui.start(location.hash.slice(1));
+ /* 時間和天氣：載入失敗也不影響搜尋和 3D */
+ const dash=import('./dashboard.js').then(({startDashboard})=>{startDashboard($('dash'));return true}).catch(e=>console.warn('時間和天氣面板沒有載入',e));
  /* 搜尋到這裡就能用；玻璃和 3D 隨後補上 */
- Promise.all([import(GLASS+'core.js'),sheet(GLASS+'amazing-glass.css')]).then(([{Glass}])=>{app.glass=new Glass($('island'),{variant:'clear',params:{blur:9}});new Glass($('tab'),{variant:'clear',params:{blur:9}})}).catch(e=>console.warn('玻璃效果沒有載入，改用霧面底色',e));
+ Promise.all([import(GLASS+'core.js'),sheet(GLASS+'amazing-glass.css')]).then(([{Glass}])=>{app.glass=new Glass($('island'),{variant:'clear',params:{blur:9}});new Glass($('tab'),{variant:'clear',params:{blur:9}});dash.then(ok=>ok&&new Glass($('dash'),{variant:'clear',params:{blur:9}}))}).catch(e=>console.warn('玻璃效果沒有載入，改用霧面底色',e));
  try{const{build3D}=await import('./scene.js');await build3D(data,app,ui);ui.ready();$('wait').hidden=true;app.extra()}
  catch(e){console.error(e);app.view=null;document.documentElement.classList.add('no3d');$('wait').hidden=true;$('nogl').hidden=false}}
 
