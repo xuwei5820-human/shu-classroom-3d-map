@@ -9,7 +9,7 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const metres=v=>v<1000?`${Math.max(10,Math.round(v/10)*10)} 公尺`:`${(v/1000).toFixed(1)} 公里`;
 
-export function createUI({B,byId,idx,BOX,site},find,app){
+export function createUI({B,byId,idx,BOX,site},find,recommend,app){
 const isle=$('island'),inner=$('inner'),form=$('f'),q=$('q'),list=$('list'),pill=$('pill'),card=$('card'),side=$('side'),tab=$('tab'),veil=$('veil'),cup=$('ice'),menu=$('menu'),tools=$('tools'),knob=$('fold');
 let hits=[],cur=0,goal=null,job=null,timer=0,shown=null,spot=null,ice=null;
 
@@ -110,26 +110,33 @@ function iceAt(b){const s=ice?.spots.find(s=>same(s.b,b));if(!s)return;halt();ap
  app.view?.clear();app.view?.paint();if(road){shown=road.points;app.view?.guide(shown,'你在這裡',300)}else app.view?.focus()}
 cup.onclick=()=>{fold();ice?home():findIce()};
 /* 3D 比介面晚載好時，補上目前的教室和路線 */
-function ready(){if(ice)pour();scene();if(spot)app.view.preset(spot.preset);if(shown)app.view.guide(shown,'你在這裡')}
+function ready(){if(ice)pour();scene();if(spot)visit(spot);if(shown)app.view.guide(shown,'你在這裡')}
 function more(){const m=card.querySelector('.more'),b=card.querySelector('.now');m.hidden=!m.hidden;b.setAttribute('aria-expanded',!m.hidden);fit()}
 card.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.ice)return iceAt(ice.spots[t.dataset.ice].b);({home:()=>home(true),go,later,more,water:findIce,all:()=>iceAll(),dry:()=>home()})[t.dataset.do]?.()});
 
 function showB(b){ask({b})}
+/* 有沿路視角的走近看，沒有的從空中看 */
+const visit=p=>p.preset?app.view?.preset(p.preset):app.view?.near(...p.at);
 /* 地標：說明卡加上走近看的視角 */
-function showPlace(p){halt();dry();goal=null;app.sel=null;setHash(p.id);q.value='';q.blur();shut();spot=p;put(`${TOP(esc(p.name),'言論廣場')}<div class="more" hidden><h2 class="name">${esc(p.title)}</h2><p>${esc(p.text)}</p><p>${esc(p.directions)}</p></div>`,'pill');app.view?.clear();app.view?.paint();app.view?.preset(p.preset)}
+function showPlace(p){halt();dry();goal=null;app.sel=null;setHash(p.id);q.value='';q.blur();shut();spot=p;put(`${TOP(esc(p.name),'言論廣場')}<div class="more" hidden><h2 class="name">${esc(p.title)}</h2><p>${esc(p.text)}</p><p>${esc(p.directions)}</p></div>`,'pill');app.view?.clear();app.view?.paint();visit(p)}
+/* 地圖上的地點（操場、萊爾富…）：只知道位置，沒有說明 */
+function showSpot(s){halt();dry();goal=null;app.sel=null;setHash('');q.value='';q.blur();shut();spot=s;put(`<div class="now"><b>${esc(s.name)}</b><span>地圖上的位置</span></div>${X}`,'pill');app.view?.clear();app.view?.paint();visit(s)}
 function showMsg(t,m){halt();dry();goal=null;app.sel=null;shut();put(`${X}<h2 class="name">${esc(t)}</h2><p class="warn">${esc(m)}</p>`);scene()}
 
 /* ── 搜尋。find() 沿用正式版 ── */
-const choose=r=>r.place?showPlace(r.place):r.f==null?ask({b:r.b}):ask(r);
-/* 地標排在教室後面 */
-function suggest(){const f=find(q.value),P=findPlaces(site.landmarks,q.value).map(place=>({place}));hits=[...f.hits.slice(0,8-P.length),...P];cur=0;$('clear').hidden=!q.value;
- list.innerHTML=hits.map((r,i)=>`<li class="${i?'':'cur'}"><button type="button" data-i="${i}">${r.place?`<strong>地標</strong><em>${esc(r.place.title)}</em><i>言論廣場</i></button></li>`:`<strong>${esc(r.f==null?(r.b.nocode?'大樓':r.b.id):r.code||'—')}</strong><em>${esc(r.f==null?r.b.name:r.use)}</em><i>${r.f==null?'整棟':esc(r.b.name)+' '+fl(r.f)}</i></button></li>`}`).join('')||(norm(q.value)?`<li><p>${esc(f.msg||'找不到「'+q.value.trim()+'」。請確認代碼，例如 R602，或改搜系所名稱。')}</p></li>`:'')}
+const choose=r=>r.place?showPlace(r.place):r.spot?showSpot(r.spot):r.f==null?ask({b:r.b}):ask(r);
+const row=(r,i)=>{const[a,b,c]=r.place?['地標',r.place.title,'言論廣場']:r.spot?['地點',r.spot.name,'在地圖上']:r.f==null?[r.b.nocode?'大樓':r.b.id,r.b.name,'整棟']:[r.code||'—',r.use,r.b.name+' '+fl(r.f)];
+ return`<li class="${i===cur?'cur':''}"><button type="button" data-i="${i}"><strong>${esc(a)}</strong><em>${esc(b)}</em><i>${esc(c)}</i></button></li>`};
+/* 地標排在教室後面，猜的放最下面。只有猜的而且不只一個時不先選好，讓使用者自己挑 */
+function suggest(){const f=recommend(q.value),P=findPlaces(site.landmarks,q.value).map(place=>({place})),sure=[...f.hits.slice(0,8-P.length),...P],n=sure.length;hits=[...sure,...f.guesses];cur=n||hits.length===1?0:-1;$('clear').hidden=!q.value;
+ const say=n?'':f.msg||(hits.length||!norm(q.value)?'':'找不到「'+q.value.trim()+'」。請確認代碼，例如 R602，或改搜系所名稱。');
+ list.innerHTML=(say?`<li><p>${esc(say)}</p></li>`:'')+sure.map(row).join('')+(f.guesses.length?'<li class="hint"><p>你是不是要找</p></li>'+f.guesses.map((r,i)=>row(r,n+i)).join(''):'')}
 q.addEventListener('input',()=>{if(isle.dataset.mode==='center')mode('typing',form);suggest()});
 q.addEventListener('focus',()=>{shut();if(isle.dataset.mode==='center')mode('typing',form);if(q.value)suggest()});
 q.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==q&&!q.value&&isle.dataset.mode==='typing')mode('center',form)},120));
-q.addEventListener('keydown',e=>{if(e.key==='Escape'){list.innerHTML='';q.blur()}if((e.key==='ArrowDown'||e.key==='ArrowUp')&&hits.length){e.preventDefault();cur=(cur+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;[...list.children].forEach((l,i)=>l.classList.toggle('cur',i===cur))}});
+q.addEventListener('keydown',e=>{if(e.key==='Escape'){list.innerHTML='';q.blur()}if((e.key==='ArrowDown'||e.key==='ArrowUp')&&hits.length){e.preventDefault();cur=cur<0?(e.key==='ArrowDown'?0:hits.length-1):(cur+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;for(const b of list.querySelectorAll('[data-i]'))b.parentNode.classList.toggle('cur',+b.dataset.i===cur)}});
 list.addEventListener('click',e=>{const t=e.target.closest('button');if(t)choose(hits[t.dataset.i])});
-form.addEventListener('submit',e=>{e.preventDefault();suggest();if(hits[cur])choose(hits[cur])});
+form.addEventListener('submit',e=>{e.preventDefault();const at=cur;suggest();if(hits[at])choose(hits[at]);else q.blur()});
 $('clear').onclick=()=>{q.value='';suggest();q.focus()};
 
 /* ── 右下角的圓鈕：點了往上展開；選了功能、點到別的地方就收起來 ── */

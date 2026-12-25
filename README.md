@@ -8,11 +8,11 @@
 
 直接開網址：**https://shu-classroom-3d-map.vercel.app/**
 
-目前有兩個介面，用同一份大樓模型和搜尋：
+新介面是正式版。舊介面保留，不再加功能。兩個介面用同一份大樓模型和 3D 場景：
 
 | 介面 | 位置 | 特色 |
 |---|---|---|
-| 新介面（原型） | `island-test/`，網址打開就是 | 以手機為主，可以從目前位置帶路到大樓旁邊 |
+| 新介面（正式版） | `island-test/`，網址打開就是 | 以手機為主，可以從目前位置帶路到大樓旁邊，搜尋認得俗稱和各種打法 |
 | 舊介面 | `index.html` | 可以按樓層瀏覽，附 Google 街景連結 |
 
 要在自己的電腦上開，不需要編譯，但不能直接雙擊 `index.html`，要用本機伺服器。在這個資料夾執行：
@@ -28,6 +28,7 @@ python -m http.server 8000 --bind 127.0.0.1
 ## 目前做到哪裡
 
 - 可以用教室代碼、系所或大樓名稱搜尋
+- 新介面會猜你要找什麼：打 `602`、`管院303`、`新聞大樓`、`註冊組`、`便利商店` 都有推薦；廁所、影印、ATM 還沒有資料，會直接說
 - 可以從目前位置帶路到大樓旁邊，畫出路線、距離和分鐘數（新介面）。位置只抓一次，不上傳、不儲存；校內有幾段走線是推估的
 - 可以瀏覽每一棟的教室；舊介面可以點大樓、選樓層，只看那一層
 - 可以打開冰水地圖（新介面右下角圓鈕 →「冰水地圖」）：地圖換成 13 台冰水機，並自動說出走路最近的一台和距離。位置參考網路貼文，還沒到現場核對
@@ -57,7 +58,6 @@ python -m http.server 8000 --bind 127.0.0.1
 - 補上各棟入口、電梯和樓梯的位置，讓帶路更清楚
 - 用各樓層的逃生平面圖，補上每間教室的位置
 - 在大樓入口和電梯口貼 QR code，掃了就知道人在哪裡
-- 決定新介面要不要取代舊介面
 
 ## 修改資料
 
@@ -67,12 +67,15 @@ python -m http.server 8000 --bind 127.0.0.1
 - `data/street.json`：試院路兩側的店面。換店名改 `t`，拿掉 `t` 招牌就會留白
 - `data/surround.json`：校園外 700 公尺內的房屋、道路、河和山坡。由 `tools/build-surround.py` 產生，不要手改
 - `data/statue.glb`：舍我爺爺銅像。由 `tools/build-statue.py`（Blender 5）產生，不要手改
+- `js/suggest.js`：搜尋的關鍵字和俗稱，表格在檔案開頭
+- `data/water.json`：冰水機位置
+- `island-test/og-day.jpg`、`og-dusk.jpg`、`og-night.jpg`：貼到 LINE 時的預覽圖。`api/og.mjs` 依台灣時間選一張，只在 Vercel 上有作用，改了要執行 `node tests/og.mjs`
 - `island-test/map.js`、`island-test/route.js`：校內步道和帶路
 - `js/buildings/halls.js`：其他大樓的外觀；配色在 `js/scene/massing.js` 的 `PAL`
 
 每間教室是 `rooms` 裡的一筆，例如 `{"roomCode":"J405","floor":4,"use":"器材室","anchor":null,"confidence":"floor-only"}`。地下樓層用負數。不知道確切位置時，`anchor` 填 `null`。
 
-改完執行 `node tests/search.mjs`，確認搜尋結果沒有意外變動。如果是刻意修改教室資料，`tests/search.json` 裡對應的結果也要更新。改地標要執行 `node tests/places.mjs`。
+改完執行 `node tests/search.mjs`，確認搜尋結果沒有意外變動。如果是刻意修改教室資料，`tests/search.json` 裡對應的結果也要更新。改地標要執行 `node tests/places.mjs`，改關鍵字要執行 `node tests/keywords.mjs`，改冰水要執行 `node tests/water.mjs`，改時間和天氣要執行 `node tests/weather.mjs`。
 
 ## 資料來源
 

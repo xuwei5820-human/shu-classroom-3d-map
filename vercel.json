@@ -1,4 +1,6 @@
 {
   "trailingSlash": true,
-  "redirects": [{ "source": "/", "destination": "/island-test/", "permanent": false }]
+  "redirects": [{ "source": "/", "destination": "/island-test/", "permanent": false }],
+  "rewrites": [{ "source": "/island-test/og.jpg", "destination": "/api/og" }],
+  "functions": { "api/og.mjs": { "includeFiles": "island-test/og-*.jpg" } }
 }

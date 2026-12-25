@@ -1,5 +1,5 @@
 /* 下雨時在地圖上面畫雨絲。自己一層畫布，3D 不用跟著重畫；沒下雨時整層拿掉。
-   天空變灰由 scene.js 和 dashboard.css 看 <html data-rain> 決定 */
+   天空變灰由 js/scene/index.js 和 dashboard.css 看 <html data-rain> 決定 */
 const root=()=>document.documentElement,is=q=>matchMedia(q).matches;
 /* 雨勢 0～3 的疏密。每秒最多畫約 30 次，省電 */
 const MUCH=[0,.45,.9,1.7],STEP=30,LEAN=.16;
