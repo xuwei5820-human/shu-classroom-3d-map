@@ -1,4 +1,4 @@
-/* 冰水地圖的計算，不碰畫面。資料在 data/water.json，介面在 ui.js，地圖標籤在 scene.js。改動後要跑 node tests/water.mjs */
+/* 冰水地圖的計算，不碰畫面。資料在 data/water.json，介面在 ui.js，地圖標籤在 js/scene/index.js。改動後要跑 node tests/water.mjs */
 import {fl} from '../js/data-adapter.js';
 
 export const story=f=>f>0?`${f} 樓`:f<0?`地下 ${-f} 樓`:'';

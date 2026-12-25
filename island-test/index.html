@@ -2,9 +2,29 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<title>世新教室 3D 地圖（懸浮島原型）</title>
-<meta name="robots" content="noindex">
+<title>世新教室 3D 地圖</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="輸入教室代碼（例如 R602、CB101），3D 校園地圖會帶你到那一棟、亮起那一層，並附上怎麼走的提示。給世新大學學生用的找教室工具，學生自製，非官方。">
+<link rel="canonical" href="https://shu-classroom-3d-map.vercel.app/island-test/">
+<!-- 和 app.css 的 body 底色相同 -->
+<meta name="theme-color" content="#8fb3d3" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#16253b" media="(prefers-color-scheme:dark)">
+<link rel="icon" href="../favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- 分享連結時的預覽，網址要寫完整。og.jpg 由 api/og.mjs 依台灣時間換成白天、黃昏或晚上 -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:site_name" content="世新教室 3D 地圖">
+<meta property="og:title" content="世新教室 3D 地圖">
+<meta property="og:description" content="輸入教室代碼，帶你到那一棟、那一層。學生自製，非官方。">
+<meta property="og:url" content="https://shu-classroom-3d-map.vercel.app/island-test/">
+<meta property="og:image" content="https://shu-classroom-3d-map.vercel.app/island-test/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="世新校園的 3D 地圖，R602 教室在 6 樓亮起。上方大字是 Where’s R602?">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="dashboard.css">
 <script type="importmap">
@@ -17,9 +37,10 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/controls/OrbitControls.js">
 <link rel="modulepreload" href="../js/data-adapter.js">
 <link rel="modulepreload" href="../js/search.js">
+<link rel="modulepreload" href="../js/suggest.js">
 <link rel="modulepreload" href="ui.js">
 <link rel="modulepreload" href="water.js">
-<link rel="modulepreload" href="scene.js">
+<link rel="modulepreload" href="../js/scene/index.js">
 <link rel="modulepreload" href="../js/scene/batch.js">
 <link rel="modulepreload" href="../js/scene/kit.js">
 <link rel="modulepreload" href="../js/scene/labels.js">
@@ -28,11 +49,15 @@
 <link rel="modulepreload" href="../js/scene/site.js">
 <link rel="modulepreload" href="../js/scene/stage.js">
 <link rel="modulepreload" href="../js/scene/textures.js">
+<link rel="modulepreload" href="../js/buildings/adfront.js">
 <link rel="modulepreload" href="../js/buildings/commgate.js">
+<link rel="modulepreload" href="../js/buildings/forum.js">
 <link rel="modulepreload" href="../js/buildings/gate.js">
 <link rel="modulepreload" href="../js/buildings/halls.js">
 <link rel="modulepreload" href="../js/buildings/northwall.js">
+<link rel="modulepreload" href="../js/buildings/plaza.js">
 <link rel="modulepreload" href="../js/buildings/shewo.js">
+<link rel="modulepreload" href="../js/buildings/statue.js">
 <link rel="modulepreload" href="../js/buildings/street.js">
 <link rel="modulepreload" href="../js/buildings/studio.js">
 <link rel="modulepreload" href="../js/buildings/surround.js">

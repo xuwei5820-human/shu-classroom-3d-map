@@ -6,6 +6,9 @@ export const $=i=>document.getElementById(i);
 /* app.sel 是目前選取的教室或大樓，app.view 是 3D 畫面（不支援 WebGL 時為 null）。 */
 export function createUI({B,BOX,byId,idx,site},find,app){
 const sheet=$('sheet');
+/* 面板擋住的範圍：手機在下面，電腦在左邊。3D 會把主角移到看得到的地方 */
+const room=()=>{app.pad=innerWidth<900?{top:104,bottom:sheet.offsetHeight}:{top:0,bottom:0,left:400};app.view?.size()};
+addEventListener('resize',room);new ResizeObserver(room).observe(sheet);
 /* ── 面板 ── */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const SRC='<p class="src">教室資料：<a href="https://www.shu.edu.tw/SHU-Building.aspx" target="_blank" rel="noopener">世新大學官網樓層表</a>（2026 年 12 月 22 日查詢）。平面輪廓與位置：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>。周邊山坡：<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>（Mapzen；SRTM、GMTED2010 由美國地質調查局提供，ETOPO1 由 NOAA 提供）。部分走法參考 Dcard 學生整理。樓高、地形和外牆細節是示意，照片沒拍到的面是推估。</p>';
@@ -20,7 +23,7 @@ const ALLEY=[['小門','智能攝製基地旁的灰色鐵門，進出要刷學�
  ['左轉木柵路一段 117 巷','過了粉紅磚公寓左轉，前方就看得到管院的綠色玻璃塔。','24.987610,121.548225',150],
  ['管院側門','右手邊有階梯和坡道，側門在圓弧玻璃塔的左邊。','24.987400,121.548350',255]];
 const allBtn='<button type="button" class="back" data-home>看整個校園</button>';
-function draw(html){app.at=null;sheet.innerHTML=html;sheet.classList.toggle('home',!app.sel);{const a=sheet.querySelector('.lift [aria-pressed=true]');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.clientWidth/2}sheet.scrollTop=0;$('list').innerHTML='';if(app.view){app.view.size();app.view.paint();app.view.focus()}}
+function draw(html){app.at=null;sheet.innerHTML=html;sheet.classList.toggle('home',!app.sel);{const a=sheet.querySelector('.lift [aria-pressed=true]');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.clientWidth/2}sheet.scrollTop=0;$('list').innerHTML='';room();if(app.view){app.view.paint();app.view.focus()}}
 function setHash(h){try{history.replaceState(null,'',h?'#'+h:location.pathname+location.search)}catch{}}
 function showR(r){app.sel=r;const b=r.b,same=b.f[r.f]||[];setHash(r.code||b.id);
  draw(`<div class="top"><div><h2 class="${r.code?'':'name'}">${esc(r.code||r.use)}</h2><p class="where">${b.name}${r.code?'，'+esc(r.use):''}</p></div>${r.f?`<div class="fl">${fl(r.f)}</div>`:''}</div>
@@ -61,4 +64,4 @@ addEventListener('claude:export',e=>e.detail.setRows('#list',idx.map(r=>({教室
 
 function open(h){const c=norm(decodeURIComponent(h||''));if(!c)return showHome();const r=idx.find(r=>r.code===c);if(r)return pickR(r);if(byId[c])return showB(byId[c]);const p=site.landmarks.find(p=>p.id===c);if(p)return showPlace(p);const f=find(c);if(f.hits[0]?.guess)return pickR(f.hits[0]);showHome()}
 
-return{open,showB,showMsg,showPlace,q}}
+return{open,showB,showMsg,showPlace,touchMap:()=>q.blur(),q}}

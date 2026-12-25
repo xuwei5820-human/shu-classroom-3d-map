@@ -11,7 +11,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 #tags button{position:absolute;left:0;top:0;pointer-events:auto;border:0;border-radius:6px;background:#fff;color:#26141a;font-size:13px;font-weight:700;line-height:1.2;padding:6px 8px;white-space:nowrap;box-shadow:0 2px 6px #0003}
 #tags button b{color:#8a1538;font-weight:900;margin-right:4px}
 #tags button.on{background:var(--hot);color:#fff;font-size:15px;padding:8px 11px;z-index:3}#tags button.on b{color:#fff}
-#tags span{position:absolute;left:0;top:0;color:#26141a;font-size:13px;font-weight:500;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff}
+/* 地名沒有底框，直接壓在地面、樹林和窗戶上，所以字跟著場景明暗反過來，四邊再描一圈；用陰影描才不會改到尺寸、影響避讓 */
+#tags span{--halo:light-dark(#fff,#0b1220);position:absolute;left:0;top:0;color:light-dark(#26141a,#ece8e4);font-size:13px;font-weight:500;white-space:nowrap;text-shadow:1px 0 1px var(--halo),-1px 0 1px var(--halo),0 1px 1px var(--halo),0 -1px 1px var(--halo),0 0 3px var(--halo),0 0 4px var(--halo)}
 header{position:fixed;z-index:5;top:0;left:0;right:0;background:var(--red);color:#fff;padding:10px 16px 12px}
 header h1{font-size:17px;line-height:1.2;font-weight:900;margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 header h1 small{font-size:13px;font-weight:400;opacity:.85}

@@ -18,6 +18,11 @@ GitHub：https://github.com/xuwei5820-human/shu-classroom-3d-map（公開）
 - 言論廣場的舍我爺爺（成舍我銅像）在 `js/buildings/statue.js`，模型 `data/statue.glb` 由 `tools/build-statue.py`（Blender 5）產生，不要手改。地標資料在 `data/campus.json` 的 `landmarks`，搜尋用 `findPlaces()`，不經過 `find()`；改了要跑 `node tests/places.mjs`。
 - 銅像右邊的木平台、白色膜頂棚、往地下的車道，和通識大樓前的播客直播間、圓形遮棚在 `js/buildings/forum.js`，照 2026 年 9～12 月照片做。車道的洞是地面材質挖空的，範圍在 `data/campus.json` 的 `site.forum.pit`。
 - 學校廣場的樹、石椅、涼亭、舞台和管院噴水雕塑在 `js/buildings/plaza.js`。
+- 新介面 `island-test/` 是正式版；舊介面 `index.html` 保留，不加功能。兩個介面共用 `js/scene/index.js`，差別由 `app` 傳進去（`pad`、`cover`、`tour`、`sky`），改場景後兩個介面都要看過。
+- 搜尋的關鍵字和推薦在 `js/suggest.js`（只有新介面用），改了要跑 `node tests/keywords.mjs`。
+- 冰水地圖：計算在 `island-test/water.js`，資料在 `data/water.json`，改了要跑 `node tests/water.mjs`。
+- 分享預覽圖有白天、黃昏、晚上三張（`island-test/og-*.jpg`），由 Vercel 函式 `api/og.mjs` 依台灣時間選，改了要跑 `node tests/og.mjs`。主標用英文「Where's R602?」，網站標題維持中文（2026-12-25 使用者決定）。
+- 時間、天氣和雨在 `island-test/` 的 `dashboard.js`、`clock.js`、`weather.js`、`rain.js`，改了要跑 `node tests/weather.mjs`。
 - 舍我樓在 `js/buildings/shewo.js`，山洞口在 `gate.js`，廣電大樓工地在 `studio.js`，量體尺寸在 `data/buildings/shewo.json` 的 `model`。
 - 程式在 `js/`，資料在 `data/`。要用本機伺服器開，不能直接雙擊 `index.html`。
 - 改搜尋或資料後要跑 `node tests/search.mjs`。
