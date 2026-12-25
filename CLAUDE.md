@@ -21,11 +21,12 @@ GitHub：https://github.com/xuwei5820-human/shu-classroom-3d-map（公開）
 - 新介面 `island-test/` 是正式版；舊介面 `index.html` 保留，不加功能。兩個介面共用 `js/scene/index.js`，差別由 `app` 傳進去（`pad`、`cover`、`tour`、`sky`），改場景後兩個介面都要看過。
 - 搜尋的關鍵字和推薦在 `js/suggest.js`（只有新介面用），改了要跑 `node tests/keywords.mjs`。
 - 7-ELEVEN、郵局、摩斯、萊爾富、門外吃的店、影印店、提款機和噴水雕塑是「搜得到、不放標籤」的地點，資料在 `data/campus.json` 的 `site.places`（門口位置、視角、別名），改了一樣跑 `node tests/keywords.mjs`。提款機自己一筆，不寫在 7-ELEVEN 的說明裡（2026-12-25 使用者決定）。
-- 郵局的門面和左邊的公告欄牆在 `js/buildings/postoffice.js`，照 2024 年 9 月街景做；由 `adfront.js` 呼叫。
+- 行政大樓下層分三個檔，都由 `adfront.js` 呼叫：郵局門面、公告欄和階梯狀的牆在 `js/buildings/postoffice.js`（2024、2025 年街景）；7-ELEVEN 那排店面在 `seven.js`；東端紅磚附屬樓、電梯塔、公布欄牆和圖書館入口在 `annex.js`（2017 年街景）。
+- 郵局那一排只畫郵局和 7-ELEVEN。喔A咖啡的位置不在那裡，不要畫；摩斯只留招牌，不另外加強（2026-12-25 使用者決定）。
 - 冰水地圖：計算在 `island-test/water.js`，資料在 `data/water.json`，改了要跑 `node tests/water.mjs`。
 - 分享預覽圖有白天、黃昏、晚上三張（`island-test/og-*.jpg`），由 Vercel 函式 `api/og.mjs` 依台灣時間選，改了要跑 `node tests/og.mjs`。主標用英文「Where's R602?」，網站標題維持中文（2026-12-25 使用者決定）。
 - 時間、天氣和雨在 `island-test/` 的 `dashboard.js`、`clock.js`、`weather.js`、`rain.js`，改了要跑 `node tests/weather.mjs`。
-- 舍我樓在 `js/buildings/shewo.js`，山洞口在 `gate.js`，廣電大樓工地在 `studio.js`，量體尺寸在 `data/buildings/shewo.json` 的 `model`。
+- 舍我樓在 `js/buildings/shewo.js`，中庭（外梯、拱廊、花園）在 `shewo-court.js`，穿廊、南面正門和海報廊在 `shewo-front.js`，山洞口在 `gate.js`，廣電大樓工地在 `studio.js`，量體尺寸在 `data/buildings/shewo.json` 的 `model`。
 - 程式在 `js/`，資料在 `data/`。要用本機伺服器開，不能直接雙擊 `index.html`。
 - 改搜尋或資料後要跑 `node tests/search.mjs`。
 - 使用者要求加快：相關步驟可以合併做完再回報，不必每一步停下來。
@@ -45,6 +46,7 @@ GitHub：https://github.com/xuwei5820-human/shu-classroom-3d-map（公開）
 - 只用 `MeshStandardMaterial`，材質集中管理、共用。
 - 色彩貼圖用 `SRGBColorSpace`；roughness、bump 用 `NoColorSpace`。
 - 重複物件用 `InstancedMesh`。
+- 近看才看得到的小東西（海報、桌椅、欄杆細桿）用 `Kit` 的 `detail(x,z,距離)` 另開一份，離太遠就不畫。
 
 ## 手機效能
 

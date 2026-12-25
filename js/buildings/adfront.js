@@ -4,8 +4,11 @@
    座標沿用大樓東南面：u 從南角往東北，w 往室內為正，山洞口在 u=-52。
    高度是估計：實際上下兩層約差 7 公尺，下層路也會往下走；模型的地面是平的，折衷取 baseHeight。
    東端紅磚附屬樓和電梯塔的樣子照 2017 年照片，使用者 2026-12-23 確認還在；樓梯的段數是推估。
-   擋土牆 u -24～0 朝下層路的那一面是深灰面磚，照 2024 年 9 月街景；郵局門面和公告欄在 postoffice.js。 */
+   擋土牆 u<0 朝下層路的那一面是深灰面磚。郵局門面、公告欄和那段階梯狀的牆在 postoffice.js，7-ELEVEN 那排店面在 seven.js，
+   東端紅磚附屬樓和圖書館入口在 annex.js。 */
 import {postOffice} from './postoffice.js';
+import {sevenEleven} from './seven.js';
+import {annex} from './annex.js';
 
 const SANS='700 190px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';
 
@@ -51,43 +54,22 @@ export function adFront(k,poly,bays){
  /* 山洞口到兩條路的分岔，紅磚鋪面 */
  S.quad('paver',[[-52.6,.74,-8.2],[-46,.74,-10.6],[-46,.74,-2.6],[-52.6,.74,-2.9]],[0,1,0]);
 
- /* 右側紅磚矮牆，越往上越高；上半段加鋼管欄杆 */
- const o=plus(r,-.3),nil=()=>0;
- for(const[a,b,d,out]of[[-43,-34,.45],[-34,-24,.6],[-24,-13,.8,'charP'],[-13,0,1,null]]){run('brick',span(a,b),o,r,nil,plus(h,d),'brick',out);run('ash',span(a,b),plus(r,-.36),plus(r,.06),plus(h,d),plus(h,d+.08))}
- /* 深灰面磚牆的紅褐色收邊，只在外側；坡道這邊看到的磚牆和壓頂不變 */
- for(const[a,b,d]of[[-24,-13,.8],[-13,-10.6,1]])run('cope',[a,b],plus(r,-.42),plus(r,-.32),plus(h,d-.14),plus(h,d+.06));
- postOffice(k,S,o,plus(h,1));
+ /* 右側矮牆。朝坡道是紅磚，u -43～-9.8 外側是公告欄那面深灰牆，牆頂一段一段降，畫在 postoffice.js；-9.8～0 外側是郵局 */
+ const o=plus(r,-.3),nil=()=>0,top=u=>h(u)+1-.015*u;
+ run('brick',span(-9.8,0),o,r,nil,top,'brick',null);run('ash',span(-9.8,0),plus(r,-.36),plus(r,.06),top,plus(top,.08));
+ postOffice(k,poly,S,r,top);
  const rail=(a,b,d,step)=>{for(let i=1;i<=3;i++)run('steel',span(a,b),plus(r,-.18),plus(r,-.12),plus(h,d+step*i-.05),plus(h,d+step*i));for(const[u]of[...bays(a,b,2.4),[b-.08]])S.box('steel',u,u+.08,h(u)+d,h(u)+d+step*3,r(u)-.2,r(u)-.1,true)};
- rail(-13,0,1.08,.2);
 
- /* 下層店面：深色飾帶和格柵，玻璃退在裡面。招牌只放使用者 2026-12-25 確認還在的摩斯和 7-ELEVEN；順序照 2024 年 9 月街景，位置和樣子是推估 */
- const V=span(0,30),T=4.2;run('char',V,o,r,()=>T,plus(h,.35));run('ash',V,plus(r,-.36),plus(r,.06),plus(h,.35),plus(h,.42));rail(0,30,.42,.3);
- run('g_brown',V,plus(r,.9),plus(r,1),()=>.35,()=>T-.5);run('slate',V,plus(r,.8),plus(r,1),nil,()=>.35);run('slate',V,plus(r,.8),plus(r,1),()=>T-.5,()=>T);
- for(let i=1;i<V.length;i++){const a=V[i-1],b=V[i];S.quad('dark',[[a,T,o(a)],[b,T,o(b)],[b,T,r(b)+.9],[a,T,r(a)+.9]],[0,-1,0]);if(i%2)S.box('char',a,a+.35,0,T,o(a),r(a)+.1,true);for(let u=a+1.2;u<b-.3;u+=1.2)S.box('steel',u,u+.07,.35,T-.5,r(u)+.8,r(u)+.9)}
- for(let u=1;u<30;u+=1.5)S.box('slate',u,u+.1,T-.3,h(u)-.1,r(u)-.42,r(u)-.3);
- for(const[t,u,L,c,ink]of[['摩斯漢堡',13,3.4,'postR','#f0e9df'],['7-ELEVEN',22,4.2,'white','#3a6b50']]){const w=o(u+L/2);S.box(c,u-L/2,u+L/2,4.75,5.7,w-.24,w-.14);if(c==='white')S.box('postG',u-L/2,u+L/2,4.75,4.87,w-.26,w-.24);
-  k.sign(S,t,{u,v:5.26,w:w-.27,s:t.length>4?.56:.62,gap:t.length>4?.47:.76,color:ink,font:SANS})}
- run('hedge',span(15,29.5),plus(r,-1.7),plus(r,-.8),nil,()=>.8);
- S.quad('char',[[0,0,o(0)],[0,0,r(0)+1.4],[0,T,r(0)+1.4],[0,T,o(0)]],[1,0,0]);S.quad('char',[[30,0,o(30)],[30,0,-8.6],[30,P+.4,-8.6],[30,P+.4,o(30)]],[1,0,0]);
- for(const v of[.3,.6,.9])S.box('steel',29.92,30,P+.37+v,P+.42+v,r(30),-8.6);
+ /* 下層店面：牆、雨庇、欄杆和 7-ELEVEN 在 seven.js。摩斯的招牌照使用者 2026-12-25 確認的留著，位置是推估 */
+ {const u=13,L=3.4,w=o(u+L/2);S.box('postR',u-L/2,u+L/2,4.75,5.7,w-.24,w-.14);k.sign(S,'摩斯漢堡',{u,v:5.26,w:w-.27,s:.62,gap:.76,color:'#f0e9df',font:SANS})}
 
  /* 左側：矮磚緣和樹籬，靠大樓處是斜草坪 */
  run('brick',[-51,...span(-44,-8.5)],plus(l,0),plus(l,.35),nil,plus(h,.42),'ash');run('hedge',[-51,...span(-44,-8.5)],plus(l,.45),plus(l,1.6),nil,plus(h,.95));
  const y=u=>lawn(P,u);S.quad('lawn',[[-8.5,y(-8.5),-.4],[0,y(0),-.1],[0,y(0),20],[-8.5,y(-8.5),20]],[0,1,0]);
  run('brick',[-8.5,-4,0],l,plus(l,.35),h,plus(y,.12),'ash');S.box('brick',-8.85,-8.5,2,y(-8.5)+.12,-.6,9,true);run('hedge',[-8,-4,-.4],plus(l,.5),plus(l,1.5),y,plus(y,.6));
 
- /* 東端：三層紅磚附屬樓、玻璃電梯塔 */
- {const A=S.plan(30,36.6,-8.6,-2.2),[back,right,front,left]=k.faces(A),H=P+1.5,f=H/3;for(const w of[back,right,left])w.rect('brick',0,w.L,0,H,0);
-  for(let i=0;i<3;i++)front.row('brick',0,front.L,i*f,(i+1)*f,[1.2,3.3,5.4].map(u=>[u-.72,u+.72]),i*f+.75,i*f+1.95,{g:'g_grey',fr:'pale',rev:'shade'});k.roof('brick',A,H,.35);
-  const E=S.plan(36.6,39.4,-9,-6.2),Z=P+6.4;k.lift(E,Z,'brickO',Z/5);k.eave('brickO',E,Z,.5,.35,.1);S.box('brick',36.6,40.4,0,P+.9,-6.2,-2.2,true)}
- /* 廣場往東通到樓梯，折一次下到言論廣場 */
- flat('tileP',30,43.4,-2.2,0,P);S.box('tileW',40.4,43.4,0,P-.02,-2.2,0,true);S.box('tileW',40.4,43.4,P,P+1,-2.3,-2.1,true);
- {const M=3.1,n=18,m=17,G=.28,a=40.75,b=43.4,c=47.8,w1=4.2,w2=6.4;
-  for(let i=0;i<n;i++){const v=P-(P-M)*(i+1)/n,t=v+(P-M)/n,p=w1*i/n,q=w1*(i+1)/n;S.quad('ash',[[a,v,p],[b,v,p],[b,t,p],[a,t,p]],[0,0,-1]);flat('pale',a,b,p,q,v)}
-  flat('pale',a,b,w1,w2,M);
-  for(let i=0;i<m;i++){const v=M-(M-G)*(i+1)/m,t=v+(M-G)/m,p=b+(c-b)*i/m,q=b+(c-b)*(i+1)/m;S.quad('ash',[[p,v,w1],[p,v,w2],[p,t,w2],[p,t,w1]],[1,0,0]);flat('pale',p,q,w1,w2,v)}
-  for(const d of[1,-1]){S.quad('tileW',[[b,0,-2.2],[b,0,0],[b,P+1,0],[b,P+1,-2.2]],[d,0,0]);S.quad('tileW',[[b,0,0],[b,0,w1],[b,M+1,w1],[b,P+1,0]],[d,0,0]);S.quad('tileW',[[a,0,w2],[b,0,w2],[b,M+1,w2],[a,M+1,w2]],[0,0,d]);
-   for(const w of[w1,w2])S.quad('tileW',[[b,0,w],[c,0,w],[c,G+1,w],[b,M+1,w]],[0,0,d])}}
+ /* 東端的紅磚附屬樓、電梯塔、往下的樓梯在 annex.js */
+ sevenEleven(k,poly,{S,o,r,h,P});annex(k,poly,{S,P});
  /* 五球燈 */
  const ball=(x,Y,z,R)=>{const N=6,A=[-1.571,-.5,.5,1.571],V=(i,j)=>[x+R*Math.cos(A[j])*Math.sin(i*6.2832/N),Y+R*Math.sin(A[j]),z+R*Math.cos(A[j])*Math.cos(i*6.2832/N)];
   for(let i=0;i<N;i++)for(let j=0;j<3;j++){const p=[V(i,j),V(i+1,j),V(i+1,j+1),V(i,j+1)],q=j===0?p.slice(1):j===2?p.slice(0,3):p,m=q.reduce((s,v)=>s.map((e,t)=>e+v[t]/q.length),[0,0,0]);k.p.face('globe',q,[m[0]-x,m[1]-Y,m[2]-z])}};

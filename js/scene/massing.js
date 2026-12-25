@@ -16,7 +16,19 @@ const PAL={
  tileP:['#c5a79f',.6],tileQ:['#cdc5b6',.6],tileD:['#626366',.6],paver:['#a5877a',1],lawn:['#6a7a45',0],globe:['#cdb06a',0],
  terra:['#b2988a',0],terraD:['#998275',0],plaque:['#a8978f',0],mint:['#a5c2bc',0],mold:['#8b857b',0],creamR:['#c4bda9',.3],sage:['#aaa99b',0],pv:['#36445c',.2],
  ochreL:['#c3a266',0],bench:['#8d6a60',.3],paveG:['#b9a59a',.6],terrace:['#a87362',1],sprout:['#a9b77e',0],jet:['#23262d',0],chrome:['#b9c0c4',0],redA:['#7f423d',0],concL:['#ada292',0],granL:['#c4beb2',.3],woodL:['#a98a68',0],woodD:['#8a6c4e',0],woodR:['#8d5138',0],railB:['#54433a',0],membrane:['#eceae3',0],membraneB:['#cfccc3',0],panelW:['#e3e2dd',0],seam:['#c4c3be',0],tinB:['#a7b3b5',0],tinD:['#93a0a3',0],
- charP:['#6b6d70',.3],postR:['#a4474d',0],postD:['#8c3a45',0],postG:['#4f8263',0],navyB:['#40608f',0],cope:['#8a5f50',0],inox:['#c1bfbb',0],awn:['#82898a',0],frost:['#e2efff',0],
+ postR:['#a4474d',0],postD:['#8c3a45',0],postG:['#4f8263',0],navyB:['#40608f',0],cope:['#8a5f50',0],inox:['#c1bfbb',0],awn:['#82898a',0],frost:['#e2efff',0],
+ /* 郵局 */
+ poWall:['#86817e',2.5],poSeam:['#59575b',0],poHood:['#443230',0],poSil:['#a9acad',0],poLil:['#9f93ad',0],poAwn:['#7a7b7c',0],poGrate:['#6f7376',0],poIron:['#454a52',0],poPane:['#8fa39f',0],
+ /* 7-ELEVEN */
+ svW:['#86817e',1.8],svU:['#a9b6b1',0],svL:['#e6e4de',0],svF:['#aab7b2',0],svP:['#78655a',0],svQ:['#665449',0],svK:['#50443d',0],svO:['#d9683f',0],svG:['#48a873',0],svD:['#66383a',0],svI:['#a98a5e',0],svT:['#94734f',.6],svS:['#6a655a',.6],svC:['#a39d90',1.6],
+ g_svR:['#c4965a',.489],g_svL:['#f3ead8',.489],g_svY:['#bd9b60',.489],
+ /* 行政大樓東端、圖書館入口 */
+ axO:['#b77b5d',0],axJ:['#83503d',0],axR:['#7b4338',0],axS:['#54433f',0],axU:['#345149',0],axC:['#c3b183',0],axB:['#aaaea7',0],axN:['#546f85',0],axG:['#3f4a4b',0],axK:['#97705c',1],
+ /* 舍我樓中庭 */
+ ctBrA:['#c08463',0],ctBrB:['#b19472',0],ctBrC:['#a08669',0],ctBrD:['#c99a76',0],ctJoint:['#a39584',0],ctGlobe:['#dcd3a4',0],ctPipe:['#a79d83',0],ctRoof:['#b28e6c',0],ctPlinth:['#c0ab93',1],ctCeil:['#ddd6c6',0],ctBand:['#c3cccb',.5],
+ ctStone:['#b3a993',.3],ctSoil:['#4d4a35',0],ctLeaf:['#5c7a45',0],ctFrond:['#7d7a55',0],ctPalm:['#66795a',0],ctPalmB:['#5a6d4d',0],ctTrunk:['#6e6353',0],ctRed:['#9c3541',0],ctSling:['#8d8055',0],
+ /* 舍我樓穿廊和正門 */
+ frSoff:['#bdbfbd',0],frPlank:['#a5835d',0],frPlankD:['#947350',0],frOrange:['#c08a3e',0],frGreen:['#6f9450',0],frBlue:['#7698a9',0],frAlu:['#6c665c',0],frYel:['#dac95e',0],frYelD:['#b5a24a',0],frBand:['#c2c2bb',.5],frStep:['#66655f',.3],frCeil:['#94969a',0],frCeilD:['#505256',0],
  g_teal:['#54807d'],g_sky:['#769f9d'],g_deep:['#3a5f5d'],g_dark:['#394246'],g_grey:['#647977'],g_brown:['#5b5853']};
 
 const BLIND=new THREE.Color('#a9aba3'),P2=a=>[a[0],a[2]];
@@ -49,12 +61,14 @@ class Face extends Wall{
  plan(u0,u1,w0,w1){return[[u0,w1],[u1,w1],[u1,w0],[u0,w0]].map(([u,w])=>P2(this.at(u,0,w)))}}
 
 export class Kit{
- constructor(b,root){Object.assign(this,{b,root,p:new Batch(),signs:[],vols:[],h:b.h,y0:b.y0||0,top:(b.y0||0)+b.n*b.h})}
+ constructor(b,root){Object.assign(this,{b,root,p:new Batch(),signs:[],vols:[],more:[],h:b.h,y0:b.y0||0,top:(b.y0||0)+b.n*b.h})}
  /* y0：1 樓比馬路高多少 */
  y(f){return this.y0+(f-1)*this.h}
  /* 選樓層時 other 這塊保持完整，不跟 poly 一起切。分界面取兩塊輪廓中間 */
  apart(poly,other){const mid=p=>p.reduce((s,q)=>[s[0]+q[0]/p.length,s[1]+q[1]/p.length],[0,0]),a=mid(poly),c=mid(other),l=Math.hypot(c[0]-a[0],c[1]-a[1]),n=[(c[0]-a[0])/l,(c[1]-a[1])/l],on=q=>q[0]*n[0]+q[1]*n[1];
   this.keep=[...n,-(Math.max(...poly.map(on))+Math.min(...other.map(on)))/2]}
+ /* 近看才畫的細節：另開一份構件，鏡頭離 (x,z) 超過 far 公尺就不畫。要用它自己的 faces() 取牆面 */
+ detail(x,z,far=200,shadow=true){const d=new Kit(this.b,this.root);this.more.push({d,x,z,far,shadow});return d}
  faces(poly){return poly.map((q,i)=>new Face(this.p,q,poly[(i+1)%poly.length]))}
  /* 這塊輪廓包含 f0 到 f1 樓，選樓層時用 */
  vol(poly,f0,f1){this.vols.push({poly,f0,f1});return this.faces(poly)}
@@ -89,12 +103,17 @@ export class Kit{
   const g=new THREE.BufferGeometry();for(const[k,a,n]of[['position',P,3],['normal',N,3],['uv',U,2],['color',C,3]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));
   const e=new THREE.Mesh(g,mat);e.castShadow=e.receiveShadow=true;e.userData={b:this.b};this.root.add(e);return e}}
 
+/* 把一份構件和它的近看細節變成網格。回傳近看細節的清單 [x,z,網格,距離]，格式同 index.js 的 fine */
+export const finish=(k,M,main=()=>{})=>{const two=d=>[false,true].filter(g=>Object.keys(d.p.m).some(c=>c.startsWith('g_')===g)).map(g=>d.mesh(g,g?M.glass:M.wall));
+ for(const e of two(k))main(e);
+ return k.more.map(({d,x,z,far,shadow})=>{const L=two(d);for(const e of L)e.castShadow=shadow;return[x,z,[...L,...d.signs],far]})};
+
 export function buildMassing({B},{halls:M,HOT,HOTX,HOTS,GHOST},{sc},pick){
- const root=new THREE.Group(),mark=new THREE.Group(),Y=.25,all=new Map();root.position.y=Y;root.add(mark);sc.add(root);
+ const root=new THREE.Group(),mark=new THREE.Group(),Y=.25,all=new Map(),fine=[];root.position.y=Y;root.add(mark);sc.add(root);
  for(const b of B){b.top=b.y0+b.n*b.h;if(b.detail)continue;const k=new Kit(b,root);HALLS[b.id](k);
   k.wall=k.mesh(false,M.wall);k.glass=k.mesh(true,M.glass);k.p=null;pick.push(k.wall,k.glass);all.set(b,k);
   /* 大樓外的坡道和店面：選樓層時不剖開、不隱藏 */
-  if(k.base){pick.push(k.base.mesh(false,M.wall),k.base.mesh(true,M.glass));k.base=null}}
+  if(k.base){fine.push(...finish(k.base,M,e=>pick.push(e)));k.base=null}}
  const slab=(poly,y0,y1,mat,o)=>{const g=new THREE.ExtrudeGeometry(new THREE.Shape(poly.map(q=>new THREE.Vector2(q[0],-q[1]))),{depth:y1-y0,bevelEnabled:false});g.rotateX(-Math.PI/2);const e=new THREE.Mesh(g,mat);e.position.y=y0;Object.assign(e,o);mark.add(e)};
  /* 選樓層：切開上方、亮起該層、上方留半透明輪廓。做法和舍我樓一致 */
  const select=(sel,boxed)=>{for(const e of mark.children)e.geometry.dispose();mark.clear();
@@ -104,4 +123,4 @@ export function buildMassing({B},{halls:M,HOT,HOTX,HOTS,GHOST},{sc},pick){
   M.clip.constant=y0+f*h+Y;const[nx,nz,d]=k.keep||[1,0,-1e6];M.keep.normal.set(nx,0,nz);M.keep.constant=d;k.wall.material=M.wallCut;k.glass.material=M.glassCut;for(const s of k.signs)s.visible=s.userData.y1<=y0+f*h;
   for(const{poly,f0,f1}of k.vols){if(f>=f0&&f<=f1)slab(inset(poly,.5),y0+(f-1)*h+.06,y0+f*h-.25,boxed?HOTS:HOT);if(f1>f)slab(poly,y0+Math.max(f,f0-1)*h+.05,y0+f1*h,GHOST)}};
  const night=on=>{for(const m of[M.glass,M.glassCut])m.emissiveIntensity=on?.75:0};
- return{select,night}}
+ return{select,night,fine}}

@@ -60,7 +60,7 @@ export async function build3D(data,app,ui){
   go(at.x,0,at.z,Math.max(400,d),az,pol)};
 
  /* 遠看不到的細節（窗框、欄杆、樹籬）：離中心太遠就不畫，預設 420 公尺，舍我樓的窗框最多最細，280 公尺外就看不到。鏡頭越低，遠處越容易被擋住，所以周邊房屋的距離跟著縮短；手機環繞時全部再縮短，守住手機的三角形上限（見 CLAUDE.md） */
- const fine=[[shewo.origin.x,shewo.origin.z,shewo.fine,280],[214,24,comm.fine],...north.fine,...statue.fine,...forum.fine,...plaza.fine,...posts],lod=()=>{const lite=thumb.matches&&roaming();for(const[x,z,L,far=420,from=0,low=.4]of fine){const v=Math.hypot(cam.position.x-x,cam.position.y,cam.position.z-z),k=far<=420?lite?.5:ground?.55:1:ground?low:Math.min(1,.4+cam.position.y/840)*(lite?.5:1),on=v<far*k&&v>=from*k;for(const e of L)e.visible=on}};
+ const fine=[[shewo.origin.x,shewo.origin.z,shewo.fine,280],...shewo.more,...halls.fine,[214,24,comm.fine],...north.fine,...statue.fine,...forum.fine,...plaza.fine,...posts],lod=()=>{const lite=thumb.matches&&roaming();for(const[x,z,L,far=420,from=0,low=.4]of fine){const v=Math.hypot(cam.position.x-x,cam.position.y,cam.position.z-z),k=far<=420?lite?.5:ground?.55:1:ground?low:Math.min(1,.4+cam.position.y/840)*(lite?.5:1),on=v<far*k&&v>=from*k;for(const e of L)e.visible=on}};
  let W=1,H=1,ox=0,oy=0,oyTo=0,until=0,fly=null,raf=0,way=null;
  const free=()=>Math.max(220,innerHeight-app.pad.top-app.pad.bottom);
  /* 環繞只在搜尋框開著時進行；手機每秒畫 30 次就好，省電也不影響打字。app.hold 是暫停（大樓清單開著），鏡頭留在原處，關掉後接著轉 */
