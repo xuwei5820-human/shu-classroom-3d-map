@@ -2,6 +2,7 @@ import {archHole} from '../scene/batch.js';
 import {bays,inset} from '../scene/massing.js';
 import {plantBushes} from '../scene/site.js';
 import {adFront} from './adfront.js';
+import {libraryLift,words} from './annex.js';
 
 /* 舍我樓以外 11 棟的外觀。依官網各棟配圖和維基共享照片肉眼核對後重建。
    尺寸從畫面比例估計；照片沒拍到的面沿用同棟的窗型，標「推估」。
@@ -102,12 +103,14 @@ export const HALLS={
   /* 從 1 樓到屋簷的白色柱子，柱腳是灰色 */
   for(let i=1;i<8;i++){const u=i*4.6;SE.box(q,u-.28,u+.28,P,T,-.16,0);SE.box('slate',u-.36,u+.36,P,P+.8,-.24,0)}SE.box(q,SE.L-.5,SE.L+.16,P,T,-.16,0);NE.box(q,-.16,.5,P,T,-.16,0);NE.box(q,4.3,4.8,P,T,-.12,0);
   const R=T+1;k.eave('shade',b.poly,T,.7,1,.25);k.sign(SE,'通識大樓',{u:2.3,v:(k.y(7)+k.y(4))/2+.28,s:1.2,gap:3.6,down:true,color:'#55585a',font:'700 200px "Noto Serif TC","DFKai-SB",serif'});
+  words(k,SE,[['General',0],['Studies',.5],['Building',.8]],{u:.38,v:k.y(3)+.28,s:.5,W:3.95,wide:1.22,color:'#66686a'});
   k.pv(SE,1,SE.L-1,.5,5.6,R,3);k.pv(SE,1,SE.L-1,7,12,R,3);k.tank(SW,2.4,2.4,R);
   /* 平台：選樓層時不剖開。前緣在直播間上方，靠銅像那端往內縮。欄杆是三根橫管 */
   const t=k.base=new k.constructor(b,k.root),[nw,ne,S,sw]=t.faces(b.poly),L=S.L,V=[[-.4,0],[-.4,-8],[30,-8],[34.5,-4.8],[L+1.6,-4.8],[L+1.6,1.6]],at=([u,w],y)=>{const p=S.at(u,y,w);return[p[0],p[2]]};
   for(const w of[nw,ne,sw])w.rect('conc',0,w.L,0,P,0);
   t.flat('paveG',[...V,[0,1.6],[0,0]].map(p=>at(p,0)),P);
-  for(let i=1;i<V.length;i++){const[A,B]=[at(V[i-1],0),at(V[i],0)],w=t.faces([B,A,B])[0],n=Math.max(1,Math.round(w.L/2.4));w.rect('terrace',0,w.L,0,P+.12,0);w.box('ash',-.05,w.L+.05,P+.12,P+.24,-.08,.3,true);
+  /* 左端接 annex.js 的平台，不做矮牆 */
+  for(let i=2;i<V.length;i++){const[A,B]=[at(V[i-1],0),at(V[i],0)],w=t.faces([B,A,B])[0],n=Math.max(1,Math.round(w.L/2.4));w.rect('terrace',0,w.L,0,P+.12,0);w.box('ash',-.05,w.L+.05,P+.12,P+.24,-.08,.3,true);
    for(const v of[.5,.8,1.1])w.box('steel',0,w.L,P+v-.03,P+v+.03,.08,.14,true);for(let j=0;j<=n;j++){const u=(w.L-.08)*j/n;w.box('steel',u,u+.08,P+.24,P+1.13,.07,.15,true)}}
   /* 平台上的灰色方花台，和銅像左邊的紅磚花台 */
   for(const u of[3,12,21])S.box('slate',u,u+2.2,P,P+.55,-7.3,-6.5,true);S.box('terrace',31,L-1.2,0,.75,-7.6,-5.2,true);S.box('ash',30.95,L-1.15,.75,.83,-7.65,-5.15,true);
@@ -130,8 +133,8 @@ export const HALLS={
   const A=k.vol(b.low,1,b.lowN);for(let f=1;f<=b.lowN;f++)for(const w of A)punched(w,'tileW',k.y(f),k.h,{bay:3.7,wide:2.2,cols:3});k.roof('tileW',b.low,k.y(b.lowN+1),.9);
   /* 屋頂：靠東北的一半和東南邊一條是太陽能板，西半邊是水塔和設備 */
   {const R=T+1.5;k.pv(SW,3,29,18.5,35.5,R,7);k.pv(SW,31.5,35.5,2,34,R,2);k.hut(SW,20,27,11,16,R,2.2,'pale','creamR');for(const[u,w]of[[4,5],[7,5],[4,9],[13,4]])k.tank(SW,u,w,R);k.acs(SW,11,8,R,5)}
-  /* 入口的紅磚電梯塔，在行政大樓和通識大樓之間，金字直書「圖書館」。2017 年街景用兩個站位定位，誤差約 5 公尺 */
-  const E=[[-189.6,-14.9],[-186.4,-16.7],[-184.6,-13.5],[-187.8,-11.7]],Z=k.faces(E)[2],h=17.5;k.lift(E,h,'brickO',3.4);k.eave('brickO',E,h,.5,.35,.1);k.sign(Z,'圖書館',{u:Z.L/2,v:h-5.2,w:-.05,s:1.5,gap:2.7,down:true,color:'#c39a48'})},
+  /* 入口的橘色電梯塔，在行政大樓和通識大樓之間，金字直書「圖書館」。做法在 annex.js */
+  libraryLift(k)},
 
  /* 大禮堂：白牆、深色直長窗、紅色直條、灰色厚簷，屋頂有淺灰藍的金屬大箱體。
     格數和高度依使用者 2026 年 12 月從學校廣場拍的正面照反推：十一格，最北一格寬 1.5 倍；簷底約 30.5 公尺，箱頂約 39.8 公尺（以輪廓長度當比例尺，誤差約 1 公尺）。
