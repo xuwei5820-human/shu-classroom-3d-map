@@ -20,6 +20,8 @@ GitHub：https://github.com/xuwei5820-human/shu-classroom-3d-map（公開）
 - 學校廣場的樹、石椅、涼亭、舞台和管院噴水雕塑在 `js/buildings/plaza.js`。
 - 新介面 `island-test/` 是正式版；舊介面 `index.html` 保留，不加功能。兩個介面共用 `js/scene/index.js`，差別由 `app` 傳進去（`pad`、`cover`、`tour`、`sky`），改場景後兩個介面都要看過。
 - 搜尋的關鍵字和推薦在 `js/suggest.js`（只有新介面用），改了要跑 `node tests/keywords.mjs`。
+- 7-ELEVEN、郵局、摩斯、萊爾富、門外吃的店、影印店、提款機和噴水雕塑是「搜得到、不放標籤」的地點，資料在 `data/campus.json` 的 `site.places`（門口位置、視角、別名），改了一樣跑 `node tests/keywords.mjs`。提款機自己一筆，不寫在 7-ELEVEN 的說明裡（2026-12-25 使用者決定）。
+- 郵局的門面和左邊的公告欄牆在 `js/buildings/postoffice.js`，照 2024 年 9 月街景做；由 `adfront.js` 呼叫。
 - 冰水地圖：計算在 `island-test/water.js`，資料在 `data/water.json`，改了要跑 `node tests/water.mjs`。
 - 分享預覽圖有白天、黃昏、晚上三張（`island-test/og-*.jpg`），由 Vercel 函式 `api/og.mjs` 依台灣時間選，改了要跑 `node tests/og.mjs`。主標用英文「Where's R602?」，網站標題維持中文（2026-12-25 使用者決定）。
 - 時間、天氣和雨在 `island-test/` 的 `dashboard.js`、`clock.js`、`weather.js`、`rain.js`，改了要跑 `node tests/weather.mjs`。

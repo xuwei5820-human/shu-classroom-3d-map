@@ -95,16 +95,16 @@ export async function build3D(data,app,ui){
   if(app.sel&&app.sel.f!=null){const b=app.sel.b,y=b.y0+(app.sel.f>0?(app.sel.f-1)*b.h:app.sel.f*b.h);let x=b.cx,z=b.cz;const low=b.low&&/^S10[123]$/.test(app.sel.code||'');
    if(BOX[app.sel.code]){const p=BOX[app.sel.code],s=new THREE.Shape(p.map(q=>new THREE.Vector2(q[0],-q[1]))),g=new THREE.ExtrudeGeometry(s,{depth:b.h-.6,bevelEnabled:false});g.rotateX(-Math.PI/2);roomBox=put(g,ROOM,y+.3,{renderOrder:6});x=(p[0][0]+p[2][0])/2;z=(p[0][1]+p[2][1])/2}
    else if(low){x=b.low.reduce((s,p)=>s+p[0],0)/6;z=b.low.reduce((s,p)=>s+p[1],0)/6}
-   pin.e.textContent=(app.sel.code||b.name)+' · '+fl(app.sel.f);pin.v.set(x,y+b.h+1.5,z);pin.w=pin.hh=0;pin.off=ice.length>0;b.tag.off=true;
-  }
+   pin.e.textContent=(app.sel.code||b.name)+(app.sel.f?' · '+fl(app.sel.f):'');/* f 是 0 表示不知道在哪一樓 */pin.v.set(x,y+b.h+1.5,z);pin.w=pin.hh=0;pin.off=ice.length>0;b.tag.off=true;
+  }else if(app.mark){/* 選到店家或地點：只在選著的時候標出名稱 */const{name,at:[x,z],y=5.6}=app.mark;pin.e.textContent=name;pin.v.set(x,Math.max(0,hill(x,z))+y,z);pin.w=pin.hh=0;pin.off=false}
   r.shadowMap.needsUpdate=true;wake()};
  const lens=(fov,g=false)=>{base=fov;ground=g;el.classList.remove('inside');route.visible=path.visible=!g;trail.visible=false;for(const e of gate.inside)e.visible=g;for(const l of lab)l.far=g&&l!==pin;Object.assign(ctl,g?{minDistance:12,maxPolarAngle:1.95}:{minDistance:55,maxPolarAngle:1.4});fit();cam.updateProjectionMatrix()};
  /* 銅像模型：載好後重畫一次。失敗時台階和木牆還在 */
  const bronze=()=>statue.load().then(()=>wake()).catch(e=>console.error(e));
- /* 沿路視角：eye 是人站的位置，look 是看的方向（世界座標） */
- const preset=name=>{if(name==='statue')bronze();const o=shewo.origin,g=walk[name],p=g||shewo.presets[name];if(!p)return;
+ /* 沿路視角：eye 是人站的位置，look 是看的方向（世界座標）。name 也可以直接給一個視角（店家的 view） */
+ const preset=name=>{if(name==='statue')bronze();const o=shewo.origin,g=name.eye?name:walk[name],p=g||shewo.presets[name];if(!p)return;
   if(g)shadowAt(p.look[0],p.look[2],p.half||(p.air?130:60));else shadowAt(o.x,o.z,72);r.shadowMap.needsUpdate=true;
-  if(g||p.position){const e=g?new THREE.Vector3(...p.eye):new THREE.Vector3(p.position[0]+o.x,p.position[1]+.5,p.position[2]+o.z),b=g?new THREE.Vector3(...p.look):new THREE.Vector3(p.target[0]+o.x,p.target[1],p.target[2]+o.z),q=new THREE.Spherical().setFromVector3(e.clone().sub(b));lens(p.fov,!p.air);/* 山洞裡不下雨 */if(name==='tunnel')el.classList.add('inside');if(p.near)ctl.minDistance=p.near;trail.visible=!!p.air;return go(b.x,b.y,b.z,q.radius*(p.air&&innerWidth<900?Math.min(2.8,innerHeight/free()):1),q.theta,q.phi)}
+  if(g||p.position){const e=g?new THREE.Vector3(...p.eye):new THREE.Vector3(p.position[0]+o.x,p.position[1]+.5,p.position[2]+o.z),b=g?new THREE.Vector3(...p.look):new THREE.Vector3(p.target[0]+o.x,p.target[1],p.target[2]+o.z),q=new THREE.Spherical().setFromVector3(e.clone().sub(b));lens(p.fov,!p.air);/* 山洞裡不下雨 */if(name==='tunnel')el.classList.add('inside');/* 店家的視角離得近，最近距離也要跟著放寬，不然鏡頭會一直被推開、停不下來 */if(p.near||name.eye)ctl.minDistance=p.near||6;trail.visible=!!p.air;return go(b.x,b.y,b.z,q.radius*(p.air&&innerWidth<900?Math.min(2.8,innerHeight/free()):1),q.theta,q.phi)}
   const f=app.sel&&app.sel.f||0;lens(p.fov);go(p.target[0]+o.x,p.target[1]==='floor'?(f-.5)*shewo.H:p.target[1],p.target[2]+o.z,p.distance*Math.max(1,wide()*.95),p.azimuth,p.polar)};
  const focus=()=>{lens(38);const s=app.sel,b=s&&s.b;shadowAt(...(b?[b.detail?shewo.origin.x:b.cx,b.detail?shewo.origin.z:b.cz,b.detail?72:95]:[-40,70,420]));
   if(!s)return ice.length?survey():home();
