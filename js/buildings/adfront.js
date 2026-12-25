@@ -7,6 +7,8 @@
    擋土牆 u -24～0 朝下層路的那一面是深灰面磚，照 2024 年 9 月街景；郵局門面和公告欄在 postoffice.js。 */
 import {postOffice} from './postoffice.js';
 
+const SANS='700 190px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';
+
 const at=(T,u)=>{if(u<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(u<=T[i][0]){const[a,p]=T[i-1],[b,q]=T[i];return p+(q-p)*(u-a)/(b-a)}return T.at(-1)[1]};
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 const LOW=.72,RISE=[[-46,0],[-13,.6],[9,.965],[14,1]],
@@ -58,11 +60,13 @@ export function adFront(k,poly,bays){
  const rail=(a,b,d,step)=>{for(let i=1;i<=3;i++)run('steel',span(a,b),plus(r,-.18),plus(r,-.12),plus(h,d+step*i-.05),plus(h,d+step*i));for(const[u]of[...bays(a,b,2.4),[b-.08]])S.box('steel',u,u+.08,h(u)+d,h(u)+d+step*3,r(u)-.2,r(u)-.1,true)};
  rail(-13,0,1.08,.2);
 
- /* 下層店面：深色飾帶和格柵，玻璃退在裡面，招牌留白 */
+ /* 下層店面：深色飾帶和格柵，玻璃退在裡面。招牌只放使用者 2026-12-25 確認還在的摩斯和 7-ELEVEN；順序照 2024 年 9 月街景，位置和樣子是推估 */
  const V=span(0,30),T=4.2;run('char',V,o,r,()=>T,plus(h,.35));run('ash',V,plus(r,-.36),plus(r,.06),plus(h,.35),plus(h,.42));rail(0,30,.42,.3);
  run('g_brown',V,plus(r,.9),plus(r,1),()=>.35,()=>T-.5);run('slate',V,plus(r,.8),plus(r,1),nil,()=>.35);run('slate',V,plus(r,.8),plus(r,1),()=>T-.5,()=>T);
  for(let i=1;i<V.length;i++){const a=V[i-1],b=V[i];S.quad('dark',[[a,T,o(a)],[b,T,o(b)],[b,T,r(b)+.9],[a,T,r(a)+.9]],[0,-1,0]);if(i%2)S.box('char',a,a+.35,0,T,o(a),r(a)+.1,true);for(let u=a+1.2;u<b-.3;u+=1.2)S.box('steel',u,u+.07,.35,T-.5,r(u)+.8,r(u)+.9)}
  for(let u=1;u<30;u+=1.5)S.box('slate',u,u+.1,T-.3,h(u)-.1,r(u)-.42,r(u)-.3);
+ for(const[t,u,L,c,ink]of[['摩斯漢堡',13,3.4,'postR','#f0e9df'],['7-ELEVEN',22,4.2,'white','#3a6b50']]){const w=o(u+L/2);S.box(c,u-L/2,u+L/2,4.75,5.7,w-.24,w-.14);if(c==='white')S.box('postG',u-L/2,u+L/2,4.75,4.87,w-.26,w-.24);
+  k.sign(S,t,{u,v:5.26,w:w-.27,s:t.length>4?.56:.62,gap:t.length>4?.47:.76,color:ink,font:SANS})}
  run('hedge',span(15,29.5),plus(r,-1.7),plus(r,-.8),nil,()=>.8);
  S.quad('char',[[0,0,o(0)],[0,0,r(0)+1.4],[0,T,r(0)+1.4],[0,T,o(0)]],[1,0,0]);S.quad('char',[[30,0,o(30)],[30,0,-8.6],[30,P+.4,-8.6],[30,P+.4,o(30)]],[1,0,0]);
  for(const v of[.3,.6,.9])S.box('steel',29.92,30,P+.37+v,P+.42+v,r(30),-8.6);

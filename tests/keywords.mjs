@@ -78,6 +78,8 @@ for(const p of site.places){check(!taken.has(p.id)&&p.id===p.id.toUpperCase(),'�
  /* 店名只放使用者確認還在的，和模型招牌同一份；大汗的招牌另外畫 */
  if(p.food&&p.id!=='DAHAN'&&p.where.startsWith('試院路'))check([...street].some(t=>p.name.startsWith(t)),'店名',p.name)}
 for(const p of [...site.places.filter(p=>p.at),...site.labels])for(const from of[[-308,113],[-60,10],[110,255]]){const w=routeTo(from,null,around(p.door||p.at));check(w&&w.gap<20,'路線',p.id||p.text,w?.gap)}
+/* 網址 #代號 是用名稱找回同一筆 */
+for(const p of site.places){const r=suggest(p.name);check([...r.hits,...r.guesses].some(x=>x.spot===p),'用名稱找不到自己',p.id)}
 /* 使用者 2026-12-25：提款機自己一筆，不寫在 7-ELEVEN；7-ELEVEN 在郵局右邊（從山洞進來比較遠） */
 const at=id=>site.places.find(p=>p.id===id);for(const id of['SEVEN','SEVEN-M'])check(!/ATM|提款/i.test(JSON.stringify(at(id))),'7-ELEVEN 不提提款機',id);
 const far=id=>Math.hypot(at(id).at[0]+252,at(id).at[1]-63);check(far('POST')<far('MOS')&&far('MOS')<far('SEVEN'),'郵局、摩斯、7-ELEVEN 的順序');

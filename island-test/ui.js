@@ -51,7 +51,7 @@ pill.onclick=()=>{mode('center',form);q.focus()};
 const place=r=>r.b.name+(r.f?' '+story(r.f):'');
 const nameOf=r=>onMap(r)?r.spot.name:r.code||r.use||r.b.name,whereOf=r=>onMap(r)?r.spot.where||'地圖上的位置':r.f==null?r.b.name:place(r);
 const OFFER='<p class="ask">要用你現在的位置帶路嗎？</p><div class="two"><button type="button" class="go" data-do="go">帶我去</button><button type="button" data-do="later">先不用</button></div><p class="soft">只抓一次位置，不上傳、不儲存。</p>';
-function ask(r){halt();dry();goal=r;app.sel=r.f==null?{b:r.b}:r;setHash(r.code||r.b.id);q.value=r.code||r.use||r.b.name;q.blur();shut();
+function ask(r){halt();dry();goal=r;app.sel=r.f==null?{b:r.b}:r;setHash(r.code||r.spot?.id||r.b.id);q.value=r.code||r.use||r.b.name;q.blur();shut();
  const whole=r.f==null,see=whole?'':BOX[r.code]?'紅色方塊就是這間。':r.f?'亮起的是所在樓層，隔間位置還沒有資料。':esc(r.spot?.how||'官網沒有寫在哪一樓。');
  put(`${X}<h2${!whole&&!r.code&&r.use.length>6?' class="name"':''}>${esc(whole?r.b.name:r.code||r.use)}</h2><p class="at">${whole?'':`<b>${esc(place(r))}</b>`}${!whole&&r.code?`<span>${esc(r.use)}</span>`:''}</p>
  ${r.guess?'<p class="warn">官網樓層表沒有這間。樓層是依號碼推測的，請再確認。</p>':''}${see?`<p class="soft">${see}</p>`:''}
@@ -178,7 +178,7 @@ side.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)retur
 const vv=()=>document.documentElement.style.setProperty('--seen',(visualViewport?.height||innerHeight)+'px');
 visualViewport?.addEventListener('resize',vv);vv();addEventListener('resize',()=>fit());
 
-function open(h){const c=norm(decodeURIComponent(h||''));if(!c)return home();const r=idx.find(r=>r.code===c);if(r)return choose(r);if(byId[c])return showB(byId[c]);const p=site.landmarks.find(p=>p.id===c);if(p)return showPlace(p);const s=site.places.find(p=>p.id===c&&p.at);if(s)return showSpot(s);const f=find(c);if(f.hits[0]?.guess)return ask(f.hits[0]);home()}
+function open(h){const c=norm(decodeURIComponent(h||''));if(!c)return home();const r=idx.find(r=>r.code===c);if(r)return choose(r);if(byId[c])return showB(byId[c]);const p=site.landmarks.find(p=>p.id===c);if(p)return showPlace(p);const s=site.places.find(p=>p.id===c);if(s){const f=recommend(s.name);return choose([...f.hits,...f.guesses].find(x=>x.spot===s))}const f=find(c);if(f.hits[0]?.guess)return ask(f.hits[0]);home()}
 /* 程式載好前就先打的字要留著 */
 const early=q.value;
 function start(h){open(h);if(early&&!goal){q.value=early;mode('typing',form);suggest()}}
