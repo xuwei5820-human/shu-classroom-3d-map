@@ -16,6 +16,7 @@ const PAL={
  tileP:['#c5a79f',.6],tileQ:['#cdc5b6',.6],tileD:['#626366',.6],paver:['#a5877a',1],lawn:['#6a7a45',0],globe:['#cdb06a',0],
  terra:['#b2988a',0],terraD:['#998275',0],plaque:['#a8978f',0],mint:['#a5c2bc',0],mold:['#8b857b',0],creamR:['#c4bda9',.3],sage:['#aaa99b',0],pv:['#36445c',.2],
  ochreL:['#c3a266',0],bench:['#8d6a60',.3],paveG:['#b9a59a',.6],terrace:['#a87362',1],sprout:['#a9b77e',0],jet:['#23262d',0],chrome:['#b9c0c4',0],redA:['#7f423d',0],concL:['#ada292',0],granL:['#c4beb2',.3],woodL:['#a98a68',0],woodD:['#8a6c4e',0],woodR:['#8d5138',0],railB:['#54433a',0],membrane:['#eceae3',0],membraneB:['#cfccc3',0],panelW:['#e3e2dd',0],seam:['#c4c3be',0],tinB:['#a7b3b5',0],tinD:['#93a0a3',0],
+ charP:['#6b6d70',.3],postR:['#a4474d',0],postD:['#8c3a45',0],postG:['#4f8263',0],navyB:['#40608f',0],cope:['#8a5f50',0],inox:['#c1bfbb',0],awn:['#82898a',0],frost:['#e2efff',0],
  g_teal:['#54807d'],g_sky:['#769f9d'],g_deep:['#3a5f5d'],g_dark:['#394246'],g_grey:['#647977'],g_brown:['#5b5853']};
 
 const BLIND=new THREE.Color('#a9aba3'),P2=a=>[a[0],a[2]];

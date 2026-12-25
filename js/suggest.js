@@ -1,9 +1,10 @@
 /* 搜尋的關鍵字和推薦，包在 find() 外面，find() 不改。清單在 docs/search-keywords.md，改了要跑 node tests/keywords.mjs。
+   7-ELEVEN、郵局、店家這些地點和別名在 data/campus.json 的 site.places，這裡只寫一次要列很多家的字。
    還沒確認、先維持 find() 的結果：國際處、A501、A402。 */
 import {norm} from './search.js';
 
 /* 使用者會打的字 → 推薦。推薦的寫法：
-   'S102' 教室代碼、'C' 整棟、'A/體適能中心' 沒有代碼的空間（大樓/用途開頭）、'*聯合辦公室' 用途含這幾個字的全部列出、'@操場' 地圖標籤 */
+   'S102' 教室代碼、'C' 整棟、'A/體適能中心' 沒有代碼的空間（大樓/用途開頭）、'*聯合辦公室' 用途含這幾個字的全部列出、'@操場' 地圖標籤、'@SEVEN' site.places 的 id、'#food' 全部吃的店 */
 const WORDS=[
  /* 大樓俗稱。後面接號碼也認得，例如 管院303 */
  [['傳院','傳播大樓'],['C']],
@@ -33,18 +34,21 @@ const WORDS=[
  [['籃球場'],['A/體育館','@操場']],
  [['學餐'],['S101']],
  [['哺乳室'],['R103']],
- [['便利商店','7-11'],['M/7-ELEVEN','AD/商店','@萊爾富']],
+ /* 711 也是教室號碼，教室排前面 */
+ [['711'],['S711','M711','@SEVEN-M','@SEVEN']],
+ [['吃飯','吃的','吃什麼','美食','小吃','午餐','晚餐','宵夜','消夜','餐廳'],['S101','#food']],
+ [['傳院大門'],['@傳播學院大門']],
  [['側門'],['@學校側門','@管院側門']]];
 
 /* 只回一句話的字 */
 const NOTES=[
  [['廁所','洗手間','女廁','男廁'],'還沒有廁所位置的資料。'],
- [['影印','影印機'],'還沒有影印機位置的資料。'],
- [['ATM','提款機'],'還沒有提款機位置的資料。'],
  [['飲水機','冰水','冰水機','喝水'],'冰水機的位置在右下角圓鈕裡的「冰水地圖」。']];
 
 /* 地圖標籤 → 沿路看看的視角。操場和八風舞台沒有對應的視角 */
-const PRESET={前校門:'gate',山洞:'tunnel',言論廣場:'exterior',學校廣場:'plaza',小門:'a1',管院側門:'a5',傳播學院大門:'comm',新苑宿舍:'xinyuan',萊爾富:'hilife',學校側門:'side',試院路校門:'north'};
+const PRESET={前校門:'gate',山洞:'tunnel',言論廣場:'exterior',學校廣場:'plaza',小門:'a1',管院側門:'a5',傳播學院大門:'comm',新苑宿舍:'xinyuan',學校側門:'side',試院路校門:'north'};
+/* 地點用名稱、種類（早餐、超商…）和別名去對 */
+const has=(p,f)=>[p.name,p.kind,...p.aliases].filter(Boolean).some(a=>f(norm(a)));
 
 /* 各系已經沒有系辦（使用者確認，2026-12-25），所以 系名＋系辦 一律這樣回答，並列出聯合辦公室 */
 const OFFICE=/系辦(公室)?$/,NOOFFICE='現在沒有各系的系辦了。';
@@ -54,12 +58,15 @@ const BEFORE=/^(請問)?(哪[裡里](有|可以)|我?[想要在]*[找去到])?/,
 const clean=raw=>norm(raw.normalize('NFKC').replace(/(^|\s)B?\d{1,2}\s*(樓|F)(?=\s|$)/gi,' ')).replace(/[?!.,。]+$/,'').replace(BEFORE,'').replace(AFTER,'').replace(/([0-9A-Z])(教室|室)$/,'$1');
 /* 句子裡的代碼。號碼後面還有別的數字就不認，免得把 R1011 當成 R101；緊接著樓層的除外（R602 6樓） */
 const CODE=/([A-Z]{1,2})[-–—]*0*(\d{3,4}?)(-\d|[A-Z])?(?=\D|$|\d{1,2}(樓|F))/g;
-const same=(a,b)=>a===b||!!a.b&&a.b===b.b&&a.f==null&&b.f==null;
+const same=(a,b)=>a===b||!!a.spot&&a.spot===b.spot||!!a.b&&a.b===b.b&&a.f==null&&b.f==null;
 
 export function createSuggest({B,byId,idx,GONE,site},find){
- const codes=new Map(idx.filter(r=>r.code).map(r=>[r.code,r])),spots=new Map(),words=new Map(),notes=new Map(),names=[];
- for(const{text,at}of site.labels){const k=text.replace(/（.*/,'');spots.set(norm(k),{spot:{name:text,at,...PRESET[k]&&{preset:PRESET[k]}}})}
- const aim=t=>{if(t[0]==='@')return spots.get(t.slice(1));if(t[0]==='*')return idx.filter(r=>r.use.includes(t.slice(1))).slice(0,8);if(byId[t])return{b:byId[t]};
+ const codes=new Map(idx.filter(r=>r.code).map(r=>[r.code,r])),spots=new Map(),ids=new Map(),words=new Map(),notes=new Map(),names=[];
+ for(const{text,at,door}of site.labels){const k=text.replace(/（.*/,'');if(!site.places.some(p=>p.name===k))spots.set(norm(k),{spot:{name:text,at,...door&&{door},...k==='山洞'&&{y:24},...PRESET[k]&&{preset:PRESET[k]}}})}
+ /* 樓層表裡已經有的（郵局、7-ELEVEN）沿用同一筆，只多記它是哪個地點，才不會列兩次 */
+ const places=site.places.map(p=>{const r=p.room&&byId[p.room[0]].rooms.find(r=>r.use===p.room[1]);if(r)r.spot=p;const x=r||(p.building?{b:byId[p.building],code:'',use:p.name,f:0,spot:p}:{spot:p});ids.set(p.id,x);return x}),
+  about=(c,sure)=>{if(/^\d{1,2}$/.test(c))return[];const by=f=>places.filter(x=>has(x.spot,f)),a=by(n=>n===c);if(c.length<2)return a;const b=by(n=>n.includes(c));return b.length||sure?b:by(n=>n.length>1&&c.includes(n))};
+ const aim=t=>{if(t[0]==='@')return ids.get(t.slice(1))||spots.get(t.slice(1));if(t==='#food')return places.filter(x=>x.spot.food);if(t[0]==='*')return idx.filter(r=>r.use.includes(t.slice(1))).slice(0,8);if(byId[t])return{b:byId[t]};
   const[b,use]=t.split('/');return use?byId[b].rooms.find(r=>norm(r.use).startsWith(use)):codes.get(t)};
  for(const[ws,to]of WORDS){for(const w of ws)words.set(w,to.flatMap(aim).filter(Boolean));if(to.every(t=>byId[t]))for(const w of ws)names.push([w,to])}
  for(const[ws,t]of NOTES)for(const w of ws)notes.set(w,t);
@@ -67,7 +74,7 @@ export function createSuggest({B,byId,idx,GONE,site},find){
  names.sort((a,b)=>b[0].length-a[0].length);
 
  /* 大樓名稱＋號碼。同一個俗稱指兩棟時兩棟都列，代碼完全一樣的在前 */
- const split=c=>{const n=names.find(([w])=>c.startsWith(w)&&/^[A-Z]{0,2}-?\d/.test(c.slice(w.length)));return n&&{ids:n[1],rest:c.slice(n[0].length).replace('-','')}};
+ const split=c=>{const n=names.find(([w])=>c.startsWith(w)&&/^[A-Z]{0,2}-?\d/.test(c.slice(w.length))&&!c.startsWith('7-11',w.length));return n&&{ids:n[1],rest:c.slice(n[0].length).replace('-','')}};
  const named=c=>{const s=split(c);if(!s)return[];const own=s.ids.find(i=>s.rest.startsWith(i)),no=own?s.rest.slice(own.length):s.rest;
   return s.ids.map(i=>codes.get(i+no)).filter(Boolean).sort((a,b)=>(b.code===s.rest)-(a.code===s.rest))};
  const inText=q=>[...q.matchAll(CODE)].map(m=>codes.get(m[1]+m[2]+(m[3]||''))||codes.get(m[1]+m[2])).filter(Boolean).slice(0,3);
@@ -81,7 +88,7 @@ export function createSuggest({B,byId,idx,GONE,site},find){
   if(!c)return{hits,guesses:[],msg};
   const note=c.startsWith('廣電大樓')?GONE:notes.get(c);if(note)return{hits,guesses:[],msg:note};
   const office=OFFICE.test(c);let g=office?words.get('系辦'):[];
-  for(const from of[()=>named(c),()=>inText(q),()=>words.get(c)||[],()=>spots.has(c)?[spots.get(c)]:[],()=>byNo(c),
+  for(const from of[()=>named(c),()=>inText(q),()=>words.get(c)||[],()=>spots.has(c)?[spots.get(c)]:[],()=>about(c,hits.length),()=>byNo(c),
    ()=>wrong?[codes.get(wrong.code.replace(/^([A-Z]+)0+/,'$1'))]:[],
    ()=>c===q||hits.length?[]:find(c).hits.filter(h=>!h.guess).slice(0,3),
    ()=>(split(c)?.ids||[]).map(i=>({b:byId[i]}))])if(!g.length)g=from();

@@ -3,7 +3,12 @@
    廣場寬度用衛星影像肉眼核對，沒有描圖。出山洞後左邊是往上的坡道，右邊隔著紅磚矮牆是下層平路。
    座標沿用大樓東南面：u 從南角往東北，w 往室內為正，山洞口在 u=-52。
    高度是估計：實際上下兩層約差 7 公尺，下層路也會往下走；模型的地面是平的，折衷取 baseHeight。
-   東端紅磚附屬樓和電梯塔的樣子照 2017 年照片，使用者 2026-12-23 確認還在；樓梯的段數是推估。 */
+   東端紅磚附屬樓和電梯塔的樣子照 2017 年照片，使用者 2026-12-23 確認還在；樓梯的段數是推估。
+   擋土牆 u -24～0 朝下層路的那一面是深灰面磚，照 2024 年 9 月街景；郵局門面和公告欄在 postoffice.js。 */
+import {postOffice} from './postoffice.js';
+
+const SANS='700 190px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';
+
 const at=(T,u)=>{if(u<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(u<=T[i][0]){const[a,p]=T[i-1],[b,q]=T[i];return p+(q-p)*(u-a)/(b-a)}return T.at(-1)[1]};
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 const LOW=.72,RISE=[[-46,0],[-13,.6],[9,.965],[14,1]],
@@ -28,9 +33,9 @@ export function adFront(k,poly,bays){
  const P=k.y0,[NW,NE,S,SW]=k.faces(poly),h=u=>ramp(P,u),l=u=>at(LEFT,u),r=u=>at(RIGHT,u),
   U=[[-46,-13,13],[-13,9,9],[9,14,2],[14,30,6]].flatMap(([a,b,n])=>Array.from({length:n},(_,i)=>a+(b-a)*i/n)).concat(30),
   span=(a,b)=>[a,...U.filter(u=>u>a+.3&&u<b-.3),b],
-  /* 沿著坡道走的長條：外側面、內側面和頂面 */
-  run=(c,V,wa,wb,lo,hi,cap=c)=>{for(let i=1;i<V.length;i++){const p=V[i-1],q=V[i];
-   for(const[w,n]of[[wa,1],[wb,-1]])S.quad(c,[[p,lo(p),w(p)],[q,lo(q),w(q)],[q,hi(q),w(q)],[p,hi(p),w(p)]],[0,0,n]);
+  /* 沿著坡道走的長條：外側面、內側面和頂面。out 是外側面另外的顏色，null 是不畫 */
+  run=(c,V,wa,wb,lo,hi,cap=c,out=c)=>{for(let i=1;i<V.length;i++){const p=V[i-1],q=V[i];
+   for(const[w,n,f]of[[wa,1,out],[wb,-1,c]])if(f)S.quad(f,[[p,lo(p),w(p)],[q,lo(q),w(q)],[q,hi(q),w(q)],[p,hi(p),w(p)]],[0,0,n]);
    S.quad(cap,[[p,hi(p),wa(p)],[q,hi(q),wa(q)],[q,hi(q),wb(q)],[p,hi(p),wb(p)]],[0,1,0])}
    for(const[u,n]of[[V[0],-1],[V.at(-1),1]])S.quad(c,[[u,lo(u),wa(u)],[u,lo(u),wb(u)],[u,hi(u),wb(u)],[u,hi(u),wa(u)]],[n,0,0])},
   plus=(f,d)=>u=>f(u)+d,flat=(c,u0,u1,w0,w1,y,n=1)=>S.quad(c,[[u0,y,w0],[u1,y,w0],[u1,y,w1],[u0,y,w1]],[0,n,0]);
@@ -48,15 +53,20 @@ export function adFront(k,poly,bays){
 
  /* 右側紅磚矮牆，越往上越高；上半段加鋼管欄杆 */
  const o=plus(r,-.3),nil=()=>0;
- for(const[a,b,d]of[[-43,-34,.45],[-34,-24,.6],[-24,-13,.8],[-13,0,1]]){run('brick',span(a,b),o,r,nil,plus(h,d));run('ash',span(a,b),plus(r,-.36),plus(r,.06),plus(h,d),plus(h,d+.08))}
+ for(const[a,b,d,out]of[[-43,-34,.45],[-34,-24,.6],[-24,-13,.8,'charP'],[-13,0,1,null]]){run('brick',span(a,b),o,r,nil,plus(h,d),'brick',out);run('ash',span(a,b),plus(r,-.36),plus(r,.06),plus(h,d),plus(h,d+.08))}
+ /* 深灰面磚牆的紅褐色收邊，只在外側；坡道這邊看到的磚牆和壓頂不變 */
+ for(const[a,b,d]of[[-24,-13,.8],[-13,-10.6,1]])run('cope',[a,b],plus(r,-.42),plus(r,-.32),plus(h,d-.14),plus(h,d+.06));
+ postOffice(k,S,o,plus(h,1));
  const rail=(a,b,d,step)=>{for(let i=1;i<=3;i++)run('steel',span(a,b),plus(r,-.18),plus(r,-.12),plus(h,d+step*i-.05),plus(h,d+step*i));for(const[u]of[...bays(a,b,2.4),[b-.08]])S.box('steel',u,u+.08,h(u)+d,h(u)+d+step*3,r(u)-.2,r(u)-.1,true)};
  rail(-13,0,1.08,.2);
 
- /* 下層店面：深色飾帶和格柵，玻璃退在裡面，招牌留白 */
+ /* 下層店面：深色飾帶和格柵，玻璃退在裡面。招牌只放使用者 2026-12-25 確認還在的摩斯和 7-ELEVEN；順序照 2024 年 9 月街景，位置和樣子是推估 */
  const V=span(0,30),T=4.2;run('char',V,o,r,()=>T,plus(h,.35));run('ash',V,plus(r,-.36),plus(r,.06),plus(h,.35),plus(h,.42));rail(0,30,.42,.3);
  run('g_brown',V,plus(r,.9),plus(r,1),()=>.35,()=>T-.5);run('slate',V,plus(r,.8),plus(r,1),nil,()=>.35);run('slate',V,plus(r,.8),plus(r,1),()=>T-.5,()=>T);
  for(let i=1;i<V.length;i++){const a=V[i-1],b=V[i];S.quad('dark',[[a,T,o(a)],[b,T,o(b)],[b,T,r(b)+.9],[a,T,r(a)+.9]],[0,-1,0]);if(i%2)S.box('char',a,a+.35,0,T,o(a),r(a)+.1,true);for(let u=a+1.2;u<b-.3;u+=1.2)S.box('steel',u,u+.07,.35,T-.5,r(u)+.8,r(u)+.9)}
  for(let u=1;u<30;u+=1.5)S.box('slate',u,u+.1,T-.3,h(u)-.1,r(u)-.42,r(u)-.3);
+ for(const[t,u,L,c,ink]of[['摩斯漢堡',13,3.4,'postR','#f0e9df'],['7-ELEVEN',22,4.2,'white','#3a6b50']]){const w=o(u+L/2);S.box(c,u-L/2,u+L/2,4.75,5.7,w-.24,w-.14);if(c==='white')S.box('postG',u-L/2,u+L/2,4.75,4.87,w-.26,w-.24);
+  k.sign(S,t,{u,v:5.26,w:w-.27,s:t.length>4?.56:.62,gap:t.length>4?.47:.76,color:ink,font:SANS})}
  run('hedge',span(15,29.5),plus(r,-1.7),plus(r,-.8),nil,()=>.8);
  S.quad('char',[[0,0,o(0)],[0,0,r(0)+1.4],[0,T,r(0)+1.4],[0,T,o(0)]],[1,0,0]);S.quad('char',[[30,0,o(30)],[30,0,-8.6],[30,P+.4,-8.6],[30,P+.4,o(30)]],[1,0,0]);
  for(const v of[.3,.6,.9])S.box('steel',29.92,30,P+.37+v,P+.42+v,r(30),-8.6);

@@ -47,6 +47,9 @@ export const offCampus=p=>Math.min(...M.B.map(m=>wall(p,m)));
 /* 人是不是已經在大樓 b 裡面 */
 export const within=(p,b)=>{const m=shape(b);return!!m&&wall(p,m)===0};
 
+/* 把一個點當成很小的一塊地，給 routeTo 的 part 用 */
+export const around=([x,z],r=1.5)=>[[[x-r,z-r],[x+r,z-r],[x+r,z+r],[x-r,z+r]]];
+
 /* 從 from 走到大樓 b 旁邊。回傳路線、公尺數、分鐘數，gap 是路線終點離外牆多遠，guess 表示有走到推估的連接線，card 表示會經過小門。part 是只走到大樓的某一部分（外框的陣列），不填就是整棟 */
 export function routeTo(from,b,part){
  const m=part?{p:part}:shape(b);if(!m)return null;
