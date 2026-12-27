@@ -6,6 +6,7 @@
 /tools
 /README.md
 /CLAUDE.md
+/firestore.rules
 
 # 只留在本機的檔案
 /.claude

@@ -34,6 +34,7 @@ python -m http.server 8000 --bind 127.0.0.1
 - 可以瀏覽每一棟的教室；舊介面可以點大樓、選樓層，只看那一層
 - 可以打開冰水地圖（新介面右下角圓鈕 →「冰水地圖」）：地圖換成 13 台冰水機，並自動說出走路最近的一台和距離。位置參考網路貼文，還沒到現場核對
 - 可以搜尋「舍我爺爺」，看言論廣場的成舍我銅像
+- 可以按「遇到問題？」回報錯誤（新介面右下角圓鈕、教室卡片最下面、搜尋找不到時），不用登入。學號和姓名可以不填，內容只有網站管理員看得到，會一起送出正在看的畫面和瀏覽器版本，不含位置
 - 可以從山洞口一路看到舍我樓：山洞口、山洞裡、出山洞、廣電大樓工地、言論廣場、舍我樓中庭
 - 舍我樓、山洞口和廣電大樓工地的外觀照實拍照片、影片和街景重做，可以拿手機對照眼前的大樓；其他 11 棟照官網、維基共享的照片和街景重做，沒拍到的面是推估
 - 可以看從校內小門走到管理學院的路（要刷學生證），一步一步站在路上看；舊介面另外連到 Google 街景看實景
@@ -72,6 +73,7 @@ python -m http.server 8000 --bind 127.0.0.1
 - `data/statue.glb`：舍我爺爺銅像。由 `tools/build-statue.py`（Blender 5）產生，不要手改
 - `js/suggest.js`：搜尋的關鍵字和俗稱，表格在檔案開頭
 - `data/water.json`：冰水機位置
+- `island-test/report.js`、`firestore.rules`：「遇到問題？」的送出程式和資料庫規則。回報存在 Firebase，改了要執行 `node tests/report.mjs`；改規則的測法寫在 `tests/report-rules.mjs` 開頭，測過再到 Firebase 主控台發布
 - `island-test/og-day.jpg`、`og-dusk.jpg`、`og-night.jpg`：貼到 LINE 時的預覽圖。`api/og.mjs` 依台灣時間選一張，只在 Vercel 上有作用，改了要執行 `node tests/og.mjs`
 - `island-test/map.js`、`island-test/route.js`：校內步道和帶路
 - `js/buildings/halls.js`：其他大樓的外觀；配色在 `js/scene/massing.js` 的 `PAL`

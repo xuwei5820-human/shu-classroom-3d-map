@@ -1,0 +1,20 @@
+rules_version = '2';
+
+// 「遇到問題？」回報的資料庫規則。測試在 tests/report-rules.mjs，改了要先測，再貼到 Firebase 主控台發布。
+// 網頁的程式誰都能改，所以真正的限制都寫在這裡，不能只靠畫面擋。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 不用登入就能送，所以欄位和長度都限死。沒有寫到的動作一律禁止：
+    // 從網站讀不到、改不了、刪不掉任何回報，只有專案擁有者能在 Firebase 主控台看和處理。
+    match /problems/{id} {
+      function next() { return request.resource.data; }
+      function short(t, max) { return t is string && t.size() <= max; }
+      allow create: if id.matches('[0-9]{8}-[0-9]{6}-[a-z0-9]{8}')
+        && next().keys().hasOnly(['studentId', 'name', 'text', 'where', 'agent', 'at', 'done'])
+        && short(next().text, 500) && next().text.trim().size() > 0
+        && short(next().studentId, 20) && next().studentId.matches('[A-Za-z0-9]*')
+        && short(next().name, 20) && short(next().where, 80) && short(next().agent, 300)
+        && next().at == request.time && next().done == false;
+    }
+  }
+}

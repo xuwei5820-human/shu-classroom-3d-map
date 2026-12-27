@@ -40,6 +40,7 @@
 <link rel="modulepreload" href="../js/suggest.js">
 <link rel="modulepreload" href="ui.js">
 <link rel="modulepreload" href="water.js">
+<link rel="modulepreload" href="report.js">
 <link rel="modulepreload" href="../js/scene/index.js">
 <link rel="modulepreload" href="../js/scene/batch.js">
 <link rel="modulepreload" href="../js/scene/kit.js">
@@ -87,6 +88,7 @@
 <svg hidden>
   <symbol id="cup" viewBox="0 0 24 24"><path d="M5 4h14l-1.6 14.7a2 2 0 0 1-2 1.8H8.6a2 2 0 0 1-2-1.8zM5.6 9.5h12.8M9.3 13l2.5-.6.6 2.5-2.5.6z"/></symbol>
   <symbol id="halls" viewBox="0 0 24 24"><path d="M4.5 20V6.5A1.5 1.5 0 0 1 6 5h6a1.5 1.5 0 0 1 1.5 1.5V20M13.5 10.5H18a1.5 1.5 0 0 1 1.5 1.5v8M3 20h18M8 9h2M8 12.5h2M8 16h2M16.5 14v0M16.5 17v0"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><path d="M5.5 4.5h13a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-6.3L8 20.5V17H5.5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2zM12 7.8v3.7M12 14v0"/></symbol>
   <symbol id="dots" viewBox="0 0 24 24"><path stroke-width="5" d="M7.5 7.5h.01M16.5 7.5h.01M7.5 16.5h.01M16.5 16.5h.01"/></symbol>
   <symbol id="cross" viewBox="0 0 24 24"><path stroke-width="2.1" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
 </svg>
@@ -94,6 +96,7 @@
 <div id="dim"></div>
 <div id="menu">
   <div id="tools" inert>
+    <button id="trouble" type="button">遇到問題？<svg aria-hidden="true"><use href="#help"/></svg></button>
     <button id="tab" type="button" aria-expanded="false" aria-controls="side">大樓清單<svg aria-hidden="true"><use href="#halls"/></svg></button>
     <button id="ice" type="button" aria-pressed="false">冰水地圖<svg aria-hidden="true"><use href="#cup"/></svg></button>
   </div>
