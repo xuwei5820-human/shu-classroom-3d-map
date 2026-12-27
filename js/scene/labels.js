@@ -3,6 +3,8 @@ import * as THREE from 'three';
 /* 大樓與地點標籤。 */
 export function createLabels({B,GONE,site},cam,tags,ui){
  const lab=[];
+ /* 標籤都從左上角開始排，第一張畫面畫好前還沒有位置，會疊成一團。先整個藏起來，drawTags 算好位置再逐個顯示 */
+ tags.style.visibility='hidden';
  const tag=(html,x,y,z,pr,fn)=>{const e=document.createElement(fn?'button':'span');e.innerHTML=html;if(fn)e.onclick=fn;tags.append(e);const o={e,v:new THREE.Vector3(x,y,z),pr};lab.push(o);return o};
  const pin=tag('',0,0,0,-1,()=>{});pin.e.className='on';pin.off=true;
  for(const b of B)b.tag=tag((b.nocode?'':`<b>${b.id}</b>`)+b.name,b.cx,(b.crown||b.top)+7,b.cz,{R:0,C:1,M:2,A:3,J:4,G:5,S:6,L:7,W:8}[b.id]??10,()=>ui.showB(b));
