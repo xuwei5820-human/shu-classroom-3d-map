@@ -1,6 +1,7 @@
 import {fl} from '../js/data-adapter.js';
 import {norm,findPlaces} from '../js/search.js';
 import {story,groupWater,rankWater} from './water.js';
+import {send,studentNo,TEXT_MAX,SCHOOL} from './report.js';
 
 /* 步道資料要用到才載入，不拖慢開頁 */
 const paths=()=>import('./route.js');
@@ -35,6 +36,8 @@ const setHash=h=>{try{history.replaceState(null,'',h?'#'+h:location.pathname+loc
 const scene=()=>{app.view?.clear();app.view?.paint();look()};
 const put=(html,m='card')=>{card.innerHTML=html;mode(m,card)};
 const X='<button type="button" class="x" data-do="home" aria-label="關閉，重新搜尋">×</button>';
+/* 展開的卡片最下面都放這一行，按了開回報表單 */
+const HELP='<button type="button" class="link" data-do="report">遇到問題？</button>';
 
 /* 目標 goal 可能是教室、整棟大樓，或地圖上的一個點（店家、郵局、操場…，放在 spot）。3D 用 app.mark 知道要標哪個點 */
 const onMap=r=>!!r?.spot?.at;
@@ -60,7 +63,7 @@ function ask(r){halt();dry();goal=r;app.sel=r.f==null?{b:r.b}:r;setHash(r.code||
 /* 縮成上方的島，點一下展開走法 */
 const TOP=(a,b,x=X)=>`<button type="button" class="now" data-do="more" aria-expanded="false"><b>${a}</b><span>${b}</span></button>${x}`;
 const how=r=>onMap(r)?`${r.spot.how?`<p>${esc(r.spot.how)}</p>`:''}${r.spot.food?'<p class="soft">2026 年 12 月確認過還在，營業時間請看店家公告。</p>':''}`:`${r.spot?.how?`<p>${esc(r.spot.how)}</p>`:''}<p>${r.b.how}</p>${r.b.tip?`<p class="warn">${r.b.tip}</p>`:''}`;
-const NEXT=(go,r)=>`<div class="two"><button type="button" class="go" data-do="go">${go}</button><button type="button" data-do="home">${onMap(r)?'找別的':'找別間'}</button></div>`;
+const NEXT=(go,r)=>`<div class="two"><button type="button" class="go" data-do="go">${go}</button><button type="button" data-do="home">${onMap(r)?'找別的':'找別間'}</button></div>${HELP}`;
 function later(){halt();const r=goal;put(`${TOP(esc(nameOf(r)),esc(whereOf(r)))}<div class="more" hidden>${how(r)}${NEXT('帶我去',r)}</div>`,'pill');app.view?.clear();look()}
 
 /* 沒辦法帶路時說明原因和怎麼處理。不列地點讓人選：新生不認得校內的大樓 */
@@ -93,7 +96,7 @@ const NOICE='<button type="button" class="x" data-do="dry" aria-label="關閉冰
 let taps=null;const water=async()=>{if(!taps){const r=await fetch(new URL('../data/water.json',import.meta.url));if(!r.ok)throw Error('water.json '+r.status);taps=groupWater((await r.json()).points,byId)}return taps};
 const same=(a,b)=>a===b||!!a.detail&&a.detail===b.detail; /* 舍我樓點 R 或 S 都算同一棟 */
 /* 標籤交給 3D；3D 還沒載好時，ready() 會再補一次 */
-const pour=()=>app.view?.water(ice&&ice.spots.map(s=>({b:s.b,html:`${GLASSES}<i>${esc(s.b.name)}</i><b>${s.short}</b>`})),b=>iceAt(b));
+const pour=()=>app.view?.water(ice&&ice.spots.map(s=>({b:s.b,html:`${GLASSES}<i>${esc(s.b.name)}</i><b>${s.short}</b>`})),b=>writing()||iceAt(b));
 function dry(){if(!ice)return;ice=null;cup.setAttribute('aria-pressed','false');pour()}
 async function findIce(){halt();goal=null;app.sel=null;setHash('');q.value='';list.innerHTML='';$('clear').hidden=true;q.blur();shut();
  app.view?.clear();app.view?.paint();
@@ -109,19 +112,49 @@ const lift=()=>{app.low=innerHeight-knob.getBoundingClientRect().top};
 const rows=skip=>`<ul class="spots">${ice.spots.map((s,i)=>s===skip?'':`<li><button type="button" data-ice="${i}"><b>${esc(s.b.name)} ${s.floors}</b><span>${esc(s.place)}</span>${ice.acc==null?'':`<i>${s.far?metres(s.far):'這棟'}</i>`}</button></li>`).join('')}</ul>`;
 /* 整張冰水地圖。title、why 是沒辦法算距離的原因 */
 function iceAll(title,why){halt();lift();app.sel=null;const n=ice.spots.reduce((t,s)=>t+s.list.length,0);
- put(`${TOP(title||`冰水地圖，共 ${n} 台`,title?`點這裡看原因，和全部 ${n} 台冰水`:'點標籤看位置，點這裡看清單',NOICE)}<div class="more" hidden>${why?`<p class="warn">${why}</p>`:''}<div class="two one"><button type="button" class="go" data-do="water">${title?'再試一次':'更新我的位置'}</button></div>${rows()}</div>`,'pill');
+ put(`${TOP(title||`冰水地圖，共 ${n} 台`,title?`點這裡看原因，和全部 ${n} 台冰水`:'點標籤看位置，點這裡看清單',NOICE)}<div class="more" hidden>${why?`<p class="warn">${why}</p>`:''}<div class="two one"><button type="button" class="go" data-do="water">${title?'再試一次':'更新我的位置'}</button></div>${rows()}${HELP}</div>`,'pill');
  app.view?.clear();app.view?.paint();app.view?.focus()}
 /* 其中一棟的冰水。有位置就畫路線，沒有就只看那一層 */
 function iceAt(b){const s=ice?.spots.find(s=>same(s.b,b));if(!s)return;halt();app.sel={b:s.b,f:s.floor,code:'',use:'冰水'};
  const at=esc(s.b.name)+' '+s.floors,known=ice.acc!=null,here=known&&s.far<20,road=known&&s.far>0&&s.w;
  put(`${TOP((known&&s===ice.spots[0]?'最近的冰水：':'')+at,esc(s.place)+(!known?'':s.far===0?'。你就在這棟':here?'。你就在旁邊':`。走約 ${metres(s.far)}，${s.w.minutes} 分鐘`),NOICE)}
- <div class="more" hidden>${how(s)}${road&&road.card?'<p class="warn">這條路會經過小門，要刷學生證。</p>':''}<p class="soft">${known&&ice.acc>30?`位置誤差約 ${metres(ice.acc)}，最近的可能是隔壁那棟。`:''}${known?'距離算到大樓旁邊，不含上下樓。':''}冰水位置參考網路貼文，還沒到現場核對。</p><div class="two"><button type="button" class="go" data-do="water">${known?'更新我的位置':'找最近的'}</button><button type="button" data-do="all">看整張地圖</button></div><h3>其他冰水</h3>${rows(s)}</div>`,'pill');
+ <div class="more" hidden>${how(s)}${road&&road.card?'<p class="warn">這條路會經過小門，要刷學生證。</p>':''}<p class="soft">${known&&ice.acc>30?`位置誤差約 ${metres(ice.acc)}，最近的可能是隔壁那棟。`:''}${known?'距離算到大樓旁邊，不含上下樓。':''}冰水位置參考網路貼文，還沒到現場核對。</p><div class="two"><button type="button" class="go" data-do="water">${known?'更新我的位置':'找最近的'}</button><button type="button" data-do="all">看整張地圖</button></div><h3>其他冰水</h3>${rows(s)}${HELP}</div>`,'pill');
  app.view?.clear();app.view?.paint();if(road){shown=road.points;app.view?.guide(shown,'你在這裡',300)}else app.view?.focus()}
 cup.onclick=()=>{fold();ice?home():findIce()};
 /* 3D 比介面晚載好時，補上目前的教室和路線 */
 function ready(){if(ice)pour();scene();if(shown)app.view.guide(shown,'你在這裡')}
 function more(){const m=card.querySelector('.more'),b=card.querySelector('.now');m.hidden=!m.hidden;b.setAttribute('aria-expanded',!m.hidden);fit()}
-card.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.ice)return iceAt(ice.spots[t.dataset.ice].b);({home:()=>home(true),go,later,more,water:findIce,all:()=>iceAll(),dry:()=>home()})[t.dataset.do]?.()});
+card.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.ice)return iceAt(ice.spots[t.dataset.ice].b);({home:()=>home(true),go,later,more,water:findIce,all:()=>iceAll(),dry:()=>home(),report,back:()=>back()})[t.dataset.do]?.()});
+
+/* ── 「遇到問題？」：從右下角圓鈕、展開的卡片和搜尋找不到時進來。送出和檢查在 report.js ── */
+/* draft 留著寫到一半的字，不小心關掉再打開還在；只在這一頁的記憶體裡，不存進手機 */
+const draft={studentId:'',name:'',text:''};let back=home,about='';
+/* 正在寫的時候，點到地圖不會跳走 */
+const writing=()=>!card.hidden&&!!card.querySelector('.report');
+/* 現在看的是什麼，跟著回報一起送 */
+const seeing=()=>{const s=q.value.trim();return ice?['冰水地圖',app.sel&&app.sel.b.name+' '+story(app.sel.f)].filter(Boolean).join('｜'):goal?[...new Set([nameOf(goal),whereOf(goal)])].join('｜'):s?`搜尋「${s}」`:'首頁'};
+const BACK='<button type="button" class="x" data-do="back" aria-label="關閉，回到剛剛的畫面">×</button>';
+function report(){shut();fold();if(writing())return;
+ about=seeing();const m=isle.dataset.mode,was=[form,pill,card].find(e=>!e.hidden),html=card.innerHTML;
+ /* 還在定位就先停下來，不然抓到位置時會蓋掉表單 */
+ if(job){halt();back=goal?later:()=>home()}else back=()=>{card.innerHTML=html;mode(m,was)};
+ const v=k=>esc(draft[k]);
+ put(`${BACK}<h2 class="name" tabindex="-1">遇到問題？</h2><p class="soft">不用登入，寫完按送出就好。</p>
+ <form class="report" autocomplete="off" novalidate><div class="pair"><label>學號（可不填）<input name="studentId" value="${v('studentId')}" autocapitalize="none" spellcheck="false"></label><label>姓名（可不填）<input name="name" value="${v('name')}"></label></div>
+ <label>遇到的問題<textarea name="text" rows="4" placeholder="例如：教室樓層不對、路線走不通、按鈕沒反應">${v('text')}</textarea></label>
+ <p class="soft under"><span>有留學號才能回覆你，會寄到學校信箱。</span><span id="count" aria-live="off"></span></p>
+ <p class="warn" role="alert" hidden></p><button type="submit" class="go">送出</button>
+ <p class="soft">只有網站管理員看得到。會一起送出你正在看的畫面（${esc(about)}）和瀏覽器版本，不含你的位置。</p></form>`);
+ count();card.querySelector('h2').focus({preventScroll:true})}
+function count(){const n=draft.text.trim().length,c=$('count');c.textContent=`${n}／${TEXT_MAX}`;c.classList.toggle('over',n>TEXT_MAX)}
+card.addEventListener('input',e=>{if(e.target.name in draft){draft[e.target.name]=e.target.value;count()}});
+card.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,b=f.querySelector('.go'),err=f.querySelector('.warn'),parts=[...f.elements];
+ err.hidden=true;b.textContent='送出中…';const sent=send(draft,about,navigator.userAgent);for(const x of parts)x.disabled=true;
+ try{await sent}catch(x){for(const y of parts)y.disabled=false;b.textContent='送出';err.textContent=x.message;err.hidden=false;err.scrollIntoView({block:'nearest'});return}
+ const no=studentNo(draft.studentId);Object.assign(draft,{studentId:'',name:'',text:''});if(!f.isConnected)return;
+ put(`${BACK}<h2 class="name" tabindex="-1">我們已收到你的資料</h2><p>後續會有專人為您服務。</p><p class="soft">${no?`需要回覆時，會寄到 ${esc(no)}@${SCHOOL}。`:'你沒有留學號，我們會看你寫的問題，但沒辦法另外回覆。'}</p><div class="two one"><button type="button" class="go" data-do="back">回到剛剛的畫面</button></div>`);
+ card.querySelector('h2').focus({preventScroll:true})});
+$('trouble').onclick=report;
 
 function showB(b){ask({b})}
 /* 有沿路視角的走近看，沒有的從空中看 */
@@ -140,12 +173,13 @@ const row=(r,i)=>{const[a,b,c]=r.place?['地標',r.place.title,'言論廣場']:o
 /* 地標排在教室後面，猜的放最下面。只有猜的而且不只一個時不先選好，讓使用者自己挑 */
 function suggest(){const f=recommend(q.value),P=findPlaces(site.landmarks,q.value).map(place=>({place})),sure=[...f.hits.slice(0,8-P.length),...P],n=sure.length;hits=[...sure,...f.guesses];cur=n||hits.length===1?0:-1;$('clear').hidden=!q.value;
  const say=n?'':f.msg||(hits.length||!norm(q.value)?'':'找不到「'+q.value.trim()+'」。請確認代碼，例如 R602，或改搜系所名稱。');
- list.innerHTML=(say?`<li><p>${esc(say)}</p></li>`:'')+sure.map(row).join('')+(f.guesses.length?'<li class="hint"><p>你是不是要找</p></li>'+f.guesses.map((r,i)=>row(r,n+i)).join(''):'')}
+ list.innerHTML=(say?`<li><p>${esc(say)}</p></li>`:'')+sure.map(row).join('')+(f.guesses.length?'<li class="hint"><p>你是不是要找</p></li>'+f.guesses.map((r,i)=>row(r,n+i)).join(''):'')
+ +(hits.length||!norm(q.value)?'':'<li><button type="button" data-report><strong>遇到問題？</strong><em>告訴我們你要找什麼</em></button></li>')}
 q.addEventListener('input',()=>{if(isle.dataset.mode==='center')mode('typing',form);suggest()});
 q.addEventListener('focus',()=>{shut();if(isle.dataset.mode==='center')mode('typing',form);if(q.value)suggest()});
 q.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==q&&!q.value&&isle.dataset.mode==='typing')mode('center',form)},120));
 q.addEventListener('keydown',e=>{if(e.key==='Escape'){list.innerHTML='';q.blur()}if((e.key==='ArrowDown'||e.key==='ArrowUp')&&hits.length){e.preventDefault();cur=cur<0?(e.key==='ArrowDown'?0:hits.length-1):(cur+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;for(const b of list.querySelectorAll('[data-i]'))b.parentNode.classList.toggle('cur',+b.dataset.i===cur)}});
-list.addEventListener('click',e=>{const t=e.target.closest('button');if(t)choose(hits[t.dataset.i])});
+list.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if('report'in t.dataset)report();else choose(hits[t.dataset.i])});
 form.addEventListener('submit',e=>{e.preventDefault();const at=cur;suggest();if(hits[at])choose(hits[at]);else q.blur()});
 $('clear').onclick=()=>{q.value='';suggest();q.focus()};
 
@@ -159,7 +193,7 @@ addEventListener('pointerdown',e=>{if(!tools.inert&&!menu.contains(e.target))fol
 const VIEWS=[['從山洞口走進來',[['gate','山洞口'],['tunnel','山洞裡'],['exit','出山洞'],['studioG','播客直播間'],['studio','廣電大樓工地'],['exterior','言論廣場'],['statue','舍我爺爺'],['forum','舍我爺爺旁的平台'],['walk','舍我樓'],['plaza','學校廣場']]],['試院路和傳播學院',[['hall','大禮堂'],['side','學校側門'],['north','試院路校門'],['comm','傳播學院大門'],['shops','門外的店面'],['xinyuan','新苑宿舍'],['hilife','萊爾富']]],['從小門走到管院',[['alley','看全程'],['a1','小門'],['a2','試院路直走'],['a3','右轉試院路 1 巷'],['a4','左轉木柵路一段 117 巷'],['a5','管院側門'],['orb','管院噴水雕塑']]]];
 side.innerHTML=`<header><h2>大樓清單</h2><button type="button" class="x" data-shut aria-label="收起側頁">×</button></header><div class="pages">${B.map(b=>`<details name="page" data-b="${b.id}"><summary>${b.nocode?'':`<b>${b.id}</b>`}${esc(b.name)}</summary><div class="body"></div></details>`).join('')}
 <details name="page"><summary>沿路看看</summary><div class="body">${VIEWS.map(([t,v])=>`<h3>${t}</h3><div class="rooms">${v.map(([k,n])=>`<button type="button" data-v="${k}">${n}</button>`).join('')}</div>`).join('')}</div></details>
-<details name="page"><summary>關於這個網站</summary><div class="body"><p>學生自製，非官方。教室資料：<a href="https://www.shu.edu.tw/SHU-Building.aspx" target="_blank" rel="noopener">世新大學官網樓層表</a>（2026 年 12 月 22 日查詢）。平面輪廓、位置與步道：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>。周邊山坡：<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>（Mapzen；SRTM、GMTED2010 由美國地質調查局提供，ETOPO1 由 NOAA 提供）。冰水位置：網路貼文「冰水地點速覽」（2026 年 12 月 25 日取得），還沒到現場核對。天氣：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY 4.0</a>），是氣象模型的估計值，不是現場測量。部分走法參考 Dcard 學生整理。樓高、地形和外牆細節是示意，照片沒拍到的面是推估。</p></div></details></div>`;
+<details name="page"><summary>關於這個網站</summary><div class="body"><p>學生自製，非官方。教室資料：<a href="https://www.shu.edu.tw/SHU-Building.aspx" target="_blank" rel="noopener">世新大學官網樓層表</a>（2026 年 12 月 22 日查詢）。平面輪廓、位置與步道：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>。周邊山坡：<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>（Mapzen；SRTM、GMTED2010 由美國地質調查局提供，ETOPO1 由 NOAA 提供）。冰水位置：網路貼文「冰水地點速覽」（2026 年 12 月 25 日取得），還沒到現場核對。天氣：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY 4.0</a>），是氣象模型的估計值，不是現場測量。「遇到問題？」送出的內容存在 Google Firebase，只有網站管理員看得到。部分走法參考 Dcard 學生整理。樓高、地形和外牆細節是示意，照片沒拍到的面是推估。</p></div></details></div>`;
 /* 教室很多，翻開那一頁才產生 */
 side.addEventListener('toggle',e=>{const d=e.target,b=byId[d.dataset.b],body=d.querySelector('.body');if(!d.open||!b||body.childElementCount)return;
  body.innerHTML=`<p>${b.how}</p>${b.tip?`<p class="warn">${b.tip}</p>`:''}<button type="button" class="go" data-b="${b.id}">在地圖上看這棟</button>${Object.keys(b.f).map(Number).filter(f=>b.f[f].length).sort((x,y)=>(y||-99)-(x||-99)).map(f=>`<h3>${story(f)||'官網未標樓層'}</h3><div class="rooms">${b.f[f].map(r=>`<button type="button" data-r="${idx.indexOf(r)}">${r.code?`<b>${esc(r.code)}</b> `:''}${esc(r.spot?.name||r.use)}</button>`).join('')}</div>`).join('')}`},true);
@@ -182,5 +216,5 @@ function open(h){const c=norm(decodeURIComponent(h||''));if(!c)return home();con
 /* 程式載好前就先打的字要留著 */
 const early=q.value;
 function start(h){open(h);if(early&&!goal){q.value=early;mode('typing',form);suggest()}}
-/* 地圖上的點選。冰水地圖開著時只認有冰水的大樓，不小心點到別的不會跳走 */
-return{open,start,ready,showB:b=>ice?iceAt(b):showB(b),showMsg:(t,m)=>ice||showMsg(t,m),showPlace:p=>ice||showPlace(p),touchMap,q}}
+/* 地圖上的點選。冰水地圖開著時只認有冰水的大樓，不小心點到別的不會跳走；正在寫回報時都不跳 */
+return{open,start,ready,showB:b=>writing()||(ice?iceAt(b):showB(b)),showMsg:(t,m)=>writing()||ice||showMsg(t,m),showPlace:p=>writing()||ice||showPlace(p),touchMap,q}}

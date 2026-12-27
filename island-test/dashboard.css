@@ -11,8 +11,8 @@
 #weather .main b{font-weight:600}
 #weather a{color:inherit}
 
-/* 手機打字時鍵盤會佔掉下半部，先藏起來 */
-@media(max-width:959px){body[data-mode=typing] :is(#dash,#menu){visibility:hidden}}
+/* 手機打字、寫回報時鍵盤會佔掉下半部，先藏起來 */
+@media(max-width:959px){body:is([data-mode=typing],:has(.report)) :is(#dash,#menu){visibility:hidden}}
 
 /* 雨絲（rain.js）。在地圖上面、標籤和面板下面；下雨時白天的天空變灰，和 scene.js 同一色 */
 #rain{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}

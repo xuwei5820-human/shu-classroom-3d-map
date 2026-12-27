@@ -5,7 +5,7 @@
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;overflow:hidden;color:var(--ink);background:light-dark(#8fb3d3,#16253b);font:16px/1.5 system-ui,"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent}
-button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 h2,h3,p{margin:0}
 #stage{position:fixed;inset:0}#stage canvas{display:block;touch-action:none}
@@ -75,6 +75,17 @@ h2,h3,p{margin:0}
 .spots button{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;width:100%;min-height:54px;border:0;border-top:1px solid var(--line);background:none;text-align:left;padding:6px;line-height:1.35}
 .spots b{font-size:16px}.spots span{grid-column:1;font-size:14px;color:var(--soft)}.spots i{grid-area:1/2/3;font-style:normal;font-weight:700}
 
+/* 「遇到問題？」的表單。手機打字時高度跟著鍵盤上方剩下的畫面縮，裡面自己捲 */
+.report{display:grid;gap:10px;margin-top:4px;padding:6px 6px 2px;max-height:calc(var(--seen,100vh) - env(safe-area-inset-top) - 116px);overflow:auto;overscroll-behavior:contain}
+#card .report p{padding:0;margin:0}#card .report .warn{padding:8px 12px}
+.report label{display:grid;gap:4px;font-size:14px;font-weight:700}
+.report .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.report :is(input,textarea){width:100%;border:1px solid light-dark(#0000006b,#ffffff6b);border-radius:14px;background:var(--fill);padding:10px 12px;font-size:16px;font-weight:400;line-height:1.4;resize:none}
+.report ::placeholder{color:var(--soft);opacity:1}
+.report .under{display:flex;justify-content:space-between;gap:10px}#count{flex:none;font-variant-numeric:tabular-nums}#count.over{color:var(--link);font-weight:700}
+.report :disabled{opacity:.6}
+#card h2:focus{outline:none}
+
 /* 右下角的圓鈕。#menu 只負責排列，不擋地圖；#dim 是展開時的淡淡遮罩 */
 #dim{position:fixed;inset:0;z-index:6;background:#0a101a59;opacity:0;pointer-events:none;transition:opacity .25s}
 body:has(#menu.open) #dim{opacity:1;pointer-events:auto}
@@ -82,7 +93,7 @@ body:has(#menu.open) #dim{opacity:1;pointer-events:auto}
 #menu,#tools{display:grid;gap:10px;justify-items:end}
 #menu button{pointer-events:auto;height:54px;border:0;border-radius:27px;background:var(--panel);color:var(--ink);box-shadow:var(--lift)}
 #tools button{display:flex;align-items:center;gap:12px;padding:0 17px 0 20px;font-size:17px;font-weight:600;transform-origin:100% 100%;transition:opacity .2s,transform .35s var(--ease),visibility .2s}
-#menu.open #tools button:nth-last-child(2){transition-delay:.04s}
+#menu.open #tools button:nth-last-child(2){transition-delay:.04s}#menu.open #tools button:nth-last-child(3){transition-delay:.08s}
 #menu:not(.open) #tools button{opacity:0;transform:translateY(24px) scale(.7);visibility:hidden;pointer-events:none}
 #fold{display:grid;place-items:center;width:54px;padding:0}
 #fold svg{grid-area:1/1;transition:opacity .2s,transform .35s var(--ease)}

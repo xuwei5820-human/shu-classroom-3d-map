@@ -25,6 +25,7 @@ GitHub：https://github.com/xuwei5820-human/shu-classroom-3d-map（公開）
 - 郵局那一排只畫郵局和 7-ELEVEN。喔A咖啡的位置不在那裡，不要畫；摩斯只留招牌，不另外加強（2026-12-25 使用者決定）。
 - 冰水地圖：計算在 `island-test/water.js`，資料在 `data/water.json`，改了要跑 `node tests/water.mjs`。
 - 分享預覽圖有白天、黃昏、晚上三張（`island-test/og-*.jpg`），由 Vercel 函式 `api/og.mjs` 依台灣時間選，改了要跑 `node tests/og.mjs`。主標用英文「Where's R602?」，網站標題維持中文（2026-12-25 使用者決定）。
+- 「遇到問題？」回報（只有新介面）：檢查和送出在 `island-test/report.js`，表單畫面在 `island-test/ui.js` 的 `report()`，存在自己的 Firebase 專案 `shu-classroom-3d`（2026-12-27 使用者決定不和 SHU EATS 共用）。規則是 `firestore.rules`：誰都能送，從網站讀不到、改不了，只能在 Firebase 主控台看。改了要跑 `node tests/report.mjs`；改規則要先開模擬器跑 `node tests/report-rules.mjs`，再到主控台發布。學號、姓名是個人資料，不可抄進 repo。
 - 時間、天氣和雨在 `island-test/` 的 `dashboard.js`、`clock.js`、`weather.js`、`rain.js`，改了要跑 `node tests/weather.mjs`。
 - 舍我樓在 `js/buildings/shewo.js`，中庭（外梯、拱廊、花園）在 `shewo-court.js`，穿廊、南面正門和海報廊在 `shewo-front.js`，山洞口在 `gate.js`，廣電大樓工地在 `studio.js`，量體尺寸在 `data/buildings/shewo.json` 的 `model`。
 - 程式在 `js/`，資料在 `data/`。要用本機伺服器開，不能直接雙擊 `index.html`。
