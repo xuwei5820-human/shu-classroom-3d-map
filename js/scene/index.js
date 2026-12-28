@@ -69,7 +69,8 @@ export async function build3D(data,app,ui){
   const dt=Math.min(.1,(now-last)/1000);last=now;
   if(fly){const t=Math.min(1,(now-fly.t)/fly.d),k=t<.5?4*t**3:1-((2-2*t)**3)/2;ctl.target.lerpVectors(fly.a,fly.b,k);cam.position.lerpVectors(fly.c,fly.e,k);if(t>=1)fly=null;until=now+300}
   if(oy!==oyTo){oy=still.matches||Math.abs(oyTo-oy)<.5?oyTo:oy+(oyTo-oy)*.14;cam.setViewOffset(W,H,ox,oy,W,H);until=Math.max(until,now+60)}
-  if(way&&way.t<1){way.t=still.matches?1:Math.min(1,Math.max(0,(now-way.from)/1300));way.line.geometry.setDrawRange(0,Math.ceil(way.n*way.t)*6);until=Math.max(until,now+60)}
+  if(way&&way.t<1){way.t=still.matches?1:Math.min(1,Math.max(0,(now-way.from)/1300));way.show();until=Math.max(until,now+60)}
+  if(way&&way.glide){const{a,b,t}=way.glide,k=Math.min(1,(now-t)/400);way.place([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]);if(k===1)way.glide=null;until=Math.max(until,now+60)}
   ctl.update(dt);if(cam.position.y<1.6)cam.position.y=1.6;lod();r.render(sc,cam);drawTags(W,H);under();if(fly||touring()||now<until)wake(0)};
  /* 被懸浮島蓋住的標籤不顯示，字才不會疊在一起 */
  const spot=new THREE.Vector3(),under=()=>{const c=app.cover;if(!c)return;for(const l of lab){if(l.e.style.visibility==='hidden')continue;spot.copy(l.v).project(cam);const x=(spot.x+1)*W/2,y=(1-spot.y)*H/2;if(x+l.w/2>c.left-4&&x-l.w/2<c.right+4&&y>c.top-4&&y-l.hh<c.bottom+4)l.e.style.visibility='hidden'}};
@@ -113,17 +114,30 @@ export async function build3D(data,app,ui){
   go(b.cx,y,b.cz,(s.f==null?200:165)*Math.max(1,wide()*.9),AZ[b.id]??-.45,s.f<0?.85:1.05)};
  /* 地圖上的地點：從空中靠近看，方向不變 */
  const near=(x,z)=>{lens(38);shadowAt(x,z,95);go(x,Math.max(0,hill(x,z)),z,190*Math.max(1,wide()*.9),ctl.getAzimuthalAngle(),.95)};
- /* 路線：從起點畫到大樓旁。鏡頭轉到「往前走就是往畫面上方」 */
- const glow=(c,o=1)=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.55,depthTest:false,transparent:true,opacity:o}),RED=glow(0xe8114f,.92),BLUE=glow(0x1769d2),WHITE=glow(0xffffff);
+ /* 路線：從起點畫到大樓旁。鏡頭轉到「往前走就是往畫面上方」。走到一半換路線時，aim 用 'fit'（不轉方向，只把整條路線放進畫面）或 'hold'（使用者自己動過地圖，鏡頭不動） */
+ const glow=(c,o=1)=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.55,depthTest:false,transparent:true,opacity:o}),RED=glow(0xe8114f,.92),PALE=glow(0xd9b8c1,.8),BLUE=glow(0x1769d2),WHITE=glow(0xffffff);
  const clear=()=>{if(!way)return;for(const e of way.all){sc.remove(e);e.geometry.dispose()}lab.splice(lab.indexOf(way.tag),1);way.tag.e.remove();way=null;wake()};
- const guide=(pts,name,least=170)=>{clear();lens(38);
+ const guide=(pts,name,least=170,aim='turn')=>{clear();lens(38);
   const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]),mid=[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2],R=Math.max(45,...pts.map(p=>Math.hypot(p[0]-mid[0],p[1]-mid[1]))),half=Math.tan(base*Math.PI/360),dist=R*1.2/Math.min(half*W/H,half*free()/innerHeight),w=Math.min(7,Math.max(2.4,dist*.009)),y=p=>Math.max(0,hill(p[0],p[1]))+1.6;
-  const v=[],n=pts.length-1;for(let i=0;i<n;i++){const a=pts[i],b=pts[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/l*w/2,uz=(b[1]-a[1])/l*w/2,A=[a[0]-ux*.6,a[1]-uz*.6],B2=[b[0]+ux*.6,b[1]+uz*.6],ya=y(a),yb=y(b);v.push(A[0]-uz,ya,A[1]+ux,B2[0]+uz,yb,B2[1]-ux,A[0]+uz,ya,A[1]-ux,A[0]-uz,ya,A[1]+ux,B2[0]-uz,yb,B2[1]+ux,B2[0]+uz,yb,B2[1]-ux)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(v.map((_,i)=>i%3===1?1:0),3));g.setDrawRange(0,0);
-  const line=put(g,RED,0,{renderOrder:6}),dot=(p,r,m,o)=>{const e=put(new THREE.CylinderGeometry(r,r,.2,28),m,y(p)+.2,{renderOrder:o});e.position.x=p[0];e.position.z=p[1];return e},s=pts[0],t=pts[n];
+  /* 每一段是一條寬 w 的帶子，兩個三角形 */
+  const n=pts.length-1,quad=(a,b)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/l*w/2,uz=(b[1]-a[1])/l*w/2,A=[a[0]-ux*.6,a[1]-uz*.6],B2=[b[0]+ux*.6,b[1]+uz*.6],ya=y(a),yb=y(b);return[A[0]-uz,ya,A[1]+ux,B2[0]+uz,yb,B2[1]-ux,A[0]+uz,ya,A[1]-ux,A[0]-uz,ya,A[1]+ux,B2[0]-uz,yb,B2[1]+ux,B2[0]+uz,yb,B2[1]-ux]},v=pts.slice(1).flatMap((b,i)=>quad(pts[i],b));
+  const strip=(m,o)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(v.map((_,i)=>i%3===1?1:0),3));return put(g,m,0,{renderOrder:o})};
+  /* old 是走過的部分，墊在紅線下面，開始走才出現 */
+  const old=strip(PALE,5),line=strip(RED,6),me=[],pos=line.geometry.attributes.position,dot=(p,r,m,o)=>{const e=put(new THREE.CylinderGeometry(r,r,.2,28),m,y(p)+.2,{renderOrder:o});e.position.x=p[0];e.position.z=p[1];return e},s=pts[0],t=pts[n];
   const e=document.createElement('span');e.className='me';e.textContent=name;document.getElementById('tags').append(e);const tag={e,v:new THREE.Vector3(s[0],y(s)+w*2,s[1]),pr:-2};lab.push(tag);
-  way={line,n,t:0,from:performance.now()+(still.matches?0:700),tag,all:[line,dot(s,w*1.5,WHITE,7),dot(s,w*1.05,BLUE,8),dot(t,w*1.2,WHITE,7),dot(t,w*.8,RED,8)]};
-  go(mid[0],0,mid[1],Math.max(least,dist),Math.atan2(s[0]-t[0],s[1]-t[1]),.62)};
+  old.visible=false;line.geometry.setDrawRange(0,0);me.push(dot(s,w*1.5,WHITE,7),dot(s,w*1.05,BLUE,8));
+  way={i:0,t:0,from:performance.now()+(still.matches||aim!=='turn'?0:700),tag,at:s,glide:null,all:[old,line,...me,dot(t,w*1.2,WHITE,7),dot(t,w*.8,RED,8)],
+   show(){line.geometry.setDrawRange(this.i*6,Math.max(0,Math.ceil(n*this.t)-this.i)*6)},
+   place(p){this.at=p;for(const e of me)e.position.set(p[0],y(p)+.2,p[1]);tag.v.set(p[0],y(p)+w*2,p[1])},
+   /* 紅線改從第 i 段的 p 開始；上次剪短的那一段先還原，往回走時才接得起來 */
+   cut(i,p){pos.array.set(quad(pts[this.i],pts[this.i+1]),this.i*18);pos.array.set(quad(p,pts[i+1]),i*18);pos.needsUpdate=true;this.i=i;old.visible=true;this.show()},
+   fit(az){go(mid[0],0,mid[1],Math.max(least,dist),az,.62)},ahead:Math.atan2(s[0]-t[0],s[1]-t[1])};
+  if(aim==='hold')wake();else way.fit(aim==='fit'?ctl.getAzimuthalAngle():way.ahead)};
+ /* 藍點跟著人走到第 i 段的 p。在螢幕上移動超過 5 像素才滑過去，其他時候只重畫一張，省電 */
+ const move=(p,i)=>{if(!way)return;const far=Math.hypot(p[0]-way.at[0],p[1]-way.at[1])*H/2/Math.tan(cam.fov*Math.PI/360)/cam.position.distanceTo(way.tag.v);
+  way.cut(i,p);way.glide=far>5&&!still.matches?{a:way.at,b:p,t:performance.now()}:null;if(!way.glide)way.place(p);wake(0)};
+ /* 回到看得到整條路線的角度 */
+ const whole=()=>way?.fit(way.ahead);
  /* 點選大樓 */
  let dn=null;const ray=new THREE.Raycaster();
  r.domElement.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY,performance.now()];ui.touchMap()});
@@ -146,7 +160,7 @@ export async function build3D(data,app,ui){
  app.extra=async()=>{for(const[f,build]of[['town.json',t=>[[150,160,buildTown(t,data.site,stage,mats,(x,z)=>Math.max(hill(x,z),rise(x,z))).fine]]],['street.json',t=>buildStreet(t,data.site,stage,mats).fine],['surround.json',t=>buildSurround(t,stage,mats,hill,bounds,asphalt).fine]])
   try{const t=await get(f);await calm();fine.push(...build(t));r.shadowMap.needsUpdate=true;wake()}catch(e){console.error(e)}
   await calm();await bronze()};
- app.view={paint,focus,size,home,tour,preset,near,guide,clear,water,wake,info:r.info};theme();
+ app.view={paint,focus,size,home,tour,preset,near,guide,move,whole,clear,water,wake,info:r.info};theme();
  cam.position.set(-20,560,520);ctl.target.set(-45,0,62);size();
  /* 先在背景編譯材質再畫第一張，避免卡住 */
  await r.compileAsync(sc,cam);on=true;wake()}

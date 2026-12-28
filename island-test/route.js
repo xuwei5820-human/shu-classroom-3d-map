@@ -1,11 +1,11 @@
 /* 路線與定位。步道在 map.js（OpenStreetMap，ODbL）。座標只留在記憶體，不寫入儲存空間，也不傳出去。 */
 import {M,FIT,LON,LAT} from './map.js';
 
-const D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+export const D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 /* 點到線段最近的位置 */
-const foot=(p,a,b)=>{const x=b[0]-a[0],z=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*z)/(x*x+z*z||1)));return[a[0]+t*x,a[1]+t*z]};
+export const foot=(p,a,b)=>{const x=b[0]-a[0],z=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*z)/(x*x+z*z||1)));return[a[0]+t*x,a[1]+t*z]};
 const GAP=4,TOUCH=2.5; /* 不同塊的步道相距 4 公尺內、同一塊相距 2.5 公尺內，視為相連 */
-const WALK=65; /* 每分鐘走幾公尺，和小門到管院「250 公尺、4 分鐘」同一個速度 */
+export const WALK=65; /* 每分鐘走幾公尺，和小門到管院「250 公尺、4 分鐘」同一個速度 */
 
 /* 推估的連接線。OpenStreetMap 把學校廣場和操場畫成面積，步道走到邊緣就斷了。
    依「穿過學校廣場和操場」的文字走法，把兩端既有的步道接起來；實際走線要現場確認 */
@@ -47,6 +47,9 @@ export const offCampus=p=>Math.min(...M.B.map(m=>wall(p,m)));
 /* 人是不是已經在大樓 b 裡面 */
 export const within=(p,b)=>{const m=shape(b);return!!m&&wall(p,m)===0};
 
+/* 離大樓 b（或它的一部分 part）的外牆幾公尺，在裡面是 0 */
+export const wallTo=(p,b,part)=>{const m=part?{p:part}:shape(b);return m?wall(p,m):Infinity};
+
 /* 把一個點當成很小的一塊地，給 routeTo 的 part 用 */
 export const around=([x,z],r=1.5)=>[[[x-r,z-r],[x+r,z-r],[x+r,z+r],[x-r,z+r]]];
 
@@ -68,7 +71,10 @@ export function routeTo(from,b,part){
  let guess=false;for(let k=best.k;k>=0&&prev[k]>=0;k=prev[k])if(drawn.has(key(k,prev[k])))guess=true;if(best.e.e[2]||s.e[2])guess=true;
  return{points:pts,length,minutes:Math.max(1,Math.round(length/WALK)),gap:best.e.d,guess,card:pts.slice(1,-1).some(p=>D(p,GATE)<2)}}
 
-/* 單次定位。帶到大樓旁不需要很準：誤差 15 公尺內立刻用；4 秒時有 50 公尺內也用；再不準才等到 10 秒，取最準的一筆 */
+/* 手機給的經緯度換成地圖上的公尺 */
+const toMap=c=>{const a=(c.longitude-LON)*1e5,b=(c.latitude-LAT)*1e5;return FIT.map(r=>r[0]*a+r[1]*b+r[2])};
+
+/* 開始帶路前先抓一次。帶到大樓旁不需要很準：誤差 15 公尺內立刻用；4 秒時有 50 公尺內也用；再不準才等到 10 秒，取最準的一筆 */
 export function locate(){
  let stop=()=>{};
  const done=new Promise((ok,no)=>{
@@ -76,8 +82,18 @@ export function locate(){
   let id=null,first=0,best=null,timer=0,over=false;
   const end=e=>{if(over)return;over=true;if(id!=null)navigator.geolocation.clearWatch(id);clearTimeout(timer);best?ok(best):no(e||{code:3})};
   stop=()=>{best=null;end({code:-1})};
-  id=navigator.geolocation.watchPosition(({coords:c})=>{const a=(c.longitude-LON)*1e5,b=(c.latitude-LAT)*1e5,q={at:FIT.map(r=>r[0]*a+r[1]*b+r[2]),acc:c.accuracy};
+  id=navigator.geolocation.watchPosition(({coords:c})=>{const q={at:toMap(c),acc:c.accuracy};
    if(!first){first=1;clearTimeout(timer);timer=setTimeout(()=>best.acc<=50?end():timer=setTimeout(end,6000),4000)}
    if(!best||q.acc<best.acc)best=q;if(best.acc<=15)end()},e=>{if(e.code===1||!best)end(e)},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
   if(over)navigator.geolocation.clearWatch(id);else if(!first)timer=setTimeout(end,60000)});
  return{done,stop:()=>stop()}}
+
+/* 帶路時持續定位，每次有新位置就呼叫 fix({at,acc,t})。沒有權限時呼叫 lost()。
+   切到別的 App 或關螢幕就停，回來再重新開始：省電，也避免 iPhone 回來後不再更新。回傳停止的函式 */
+export function watch(fix,lost){
+ let id=null;
+ const off=()=>{if(id!=null)navigator.geolocation.clearWatch(id);id=null};
+ const on=()=>{off();if(document.hidden)return;id=navigator.geolocation.watchPosition(({coords:c})=>{if(id!=null)fix({at:toMap(c),acc:c.accuracy,t:performance.now()})},e=>{if(e.code===1){stop();lost()}},{enableHighAccuracy:true,maximumAge:0})};
+ const stop=()=>{off();document.removeEventListener('visibilitychange',on)};
+ document.addEventListener('visibilitychange',on);on();
+ return stop}
