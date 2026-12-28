@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "note": "冰水機位置。building 是大樓代碼（行政大樓是 AD），floor 負數是地下樓層。只知道樓層和旁邊有什麼，機器在樓層裡的座標還沒有，所以 anchor 填 null。改了要跑 node tests/water.mjs。",
+  "source": {
+    "from": "使用者提供的貼文截圖「冰水地點速覽」，頁面標題是世新大學",
+    "received": "2026-12-25",
+    "posted": null,
+    "confidence": "還沒有到現場核對"
+  },
+  "points": [
+    { "no": "001", "building": "J", "floor": 3, "place": "J310 教室外", "anchor": null },
+    { "no": "002", "building": "W", "floor": 4, "place": "流理台旁", "anchor": null },
+    { "no": "003", "building": "AD", "floor": 1, "place": "中央", "anchor": null },
+    { "no": "004", "building": "AD", "floor": 2, "place": "中央", "anchor": null },
+    { "no": "005", "building": "AD", "floor": 3, "place": "中央", "anchor": null },
+    { "no": "006", "building": "L", "floor": 2, "place": "男廁旁", "anchor": null },
+    { "no": "007", "building": "G", "floor": 1, "place": "電梯旁", "anchor": null },
+    { "no": "008", "building": "M", "floor": 3, "place": "廁所茶水間", "anchor": null },
+    { "no": "009", "building": "S", "floor": 4, "place": "電梯旁茶水間", "anchor": null },
+    { "no": "010", "building": "S", "floor": 8, "place": "電梯旁茶水間", "anchor": null },
+    { "no": "011", "building": "A", "floor": 1, "place": "離電梯較遠的一邊", "anchor": null },
+    { "no": "012", "building": "C", "floor": -2, "place": "電梯前", "anchor": null },
+    { "no": "013", "building": "C", "floor": 4, "place": "廁所茶水間", "anchor": null }
+  ]
+}

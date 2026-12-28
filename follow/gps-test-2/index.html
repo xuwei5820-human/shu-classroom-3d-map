@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<!-- connect-src 'none'：瀏覽器會擋下這一頁所有對外傳送 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';img-src data:;connect-src 'none';form-action 'none';base-uri 'none'">
+<link rel="icon" href="data:,"><title>世新定位測試 第 2 版</title><link rel="stylesheet" href="app.css"></head>
+<body>
+<div id="map"><svg id="svg" role="img" aria-label="世新校園平面圖，上方是北方"></svg>
+<div id="zoom"><button type="button" id="in" aria-label="放大">＋</button><button type="button" id="out" aria-label="縮小">－</button><button type="button" id="all">全圖</button></div><span id="north">北 ↑</span></div>
+<main>
+<h1>世新定位測試</h1>
+<div id="tabs" role="group" aria-label="測試方式"><button type="button" data-tab="stand" aria-pressed="true">站著測</button><button type="button" data-tab="walk" aria-pressed="false">邊走邊測</button></div>
+
+<section id="stand">
+<div id="msg" aria-live="polite"></div>
+<div id="save" hidden><label for="place">這是哪裡（可不填）</label><div class="row"><input id="place" maxlength="30" autocomplete="off" placeholder="例如：圖書館門口"><button type="button" id="add">記下</button></div></div>
+<button type="button" id="go" class="main">抓我的位置</button>
+</section>
+
+<section id="walk" hidden>
+<div id="ready"><label for="to">要走去哪裡</label><select id="to"></select><p class="soft">按開始後，照地圖上的紅線走。走路時手機螢幕要開著。</p></div>
+<div id="live" aria-live="off" hidden></div>
+<div id="ask" hidden><p class="ask">剛剛有照紅線走嗎？</p><div class="two"><button type="button" class="main" data-kept="1">有，照著走</button><button type="button" data-kept="0">沒有，走了別條</button></div></div>
+<button type="button" id="run" class="main">開始走</button>
+</section>
+
+<section id="log" hidden><h2>紀錄</h2><ol id="rows"></ol>
+<div class="two"><button type="button" id="copy" class="main">複製結果</button><button type="button" id="share" hidden>傳到 LINE 或其他 App</button></div>
+<textarea id="text" rows="6" readonly hidden aria-label="測試結果"></textarea>
+<button type="button" id="wipe" class="link">清除全部紀錄</button></section>
+
+<p class="soft">你的座標不上傳、不儲存。只有誤差幾公尺和地點名稱會留在這支手機，重新整理也不會消失。</p>
+<p class="soft"><a href="../island-test/">開 3D 地圖試「帶我去」</a></p>
+<footer>學生自製，非官方。地圖資料 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 貢獻者（ODbL）</footer>
+</main>
+<script type="module" src="app.js"></script></body></html>
