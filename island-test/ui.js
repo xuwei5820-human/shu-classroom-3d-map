@@ -1,10 +1,10 @@
 import {fl} from '../js/data-adapter.js';
 import {norm,findPlaces} from '../js/search.js';
-import {story,groupWater,rankWater} from './water.js';
+import {story,groupWater,rankWater,wing} from './water.js';
 import {send,studentNo,TEXT_MAX,SCHOOL} from './report.js';
 
 /* 步道資料要用到才載入，不拖慢開頁 */
-const paths=()=>import('./route.js');
+const paths=()=>Promise.all([import('./route.js'),import('./follow.js')]).then(([a,b])=>({...a,...b}));
 
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -12,7 +12,7 @@ const metres=v=>v<1000?`${Math.max(10,Math.round(v/10)*10)} 公尺`:`${(v/1000).
 
 export function createUI({B,byId,idx,BOX,site},find,recommend,app){
 const isle=$('island'),inner=$('inner'),form=$('f'),q=$('q'),list=$('list'),pill=$('pill'),card=$('card'),side=$('side'),tab=$('tab'),veil=$('veil'),cup=$('ice'),menu=$('menu'),tools=$('tools'),knob=$('fold');
-let hits=[],cur=0,goal=null,job=null,timer=0,shown=null,ice=null;
+let hits=[],cur=0,goal=null,job=null,timer=0,shown=null,ice=null,trip=null;
 
 /* ── 懸浮島：固定在上方。center 搜尋、typing 打字、card 卡片、pill 膠囊 ── */
 /* 鏡頭要讓開的範圍。寬螢幕環繞時多讓一點，校園才會在畫面中間，不會下半部都是民宅 */
@@ -44,16 +44,17 @@ const onMap=r=>!!r?.spot?.at;
 Object.defineProperty(app,'mark',{get:()=>onMap(goal)&&!goal.spot.tagged?goal.spot:null});
 const look=()=>onMap(goal)?visit(goal.spot):app.view?.focus();
 
-function halt(){job?.stop?.();job=shown=null}
+function halt(){job?.stop?.();trip?.stop();job=shown=trip=null}
 function home(focus){halt();dry();goal=null;app.sel=null;setHash('');q.value='';list.innerHTML='';$('clear').hidden=true;mode('center',form);scene();if(focus)q.focus()}
 /* 手指碰地圖：收鍵盤；還沒選教室時把對話框縮成膠囊，讓出畫面 */
-function touchMap(){q.blur();shut();if(!goal&&!form.hidden){list.innerHTML='';mode('pill',pill)}}
+function touchMap(){q.blur();shut();if(trip)trip.held=true;if(!goal&&!form.hidden){list.innerHTML='';mode('pill',pill)}}
 pill.onclick=()=>{mode('center',form);q.focus()};
 
 /* ── 選到教室或大樓：先問要不要用位置帶路 ── */
 const place=r=>r.b.name+(r.f?' '+story(r.f):'');
 const nameOf=r=>onMap(r)?r.spot.name:r.code||r.use||r.b.name,whereOf=r=>onMap(r)?r.spot.where||'地圖上的位置':r.f==null?r.b.name:place(r);
-const OFFER='<p class="ask">要用你現在的位置帶路嗎？</p><div class="two"><button type="button" class="go" data-do="go">帶我去</button><button type="button" data-do="later">先不用</button></div><p class="soft">只抓一次位置，不上傳、不儲存。</p>';
+const KEEP='帶路時會持續更新位置，到了就停。不上傳、不儲存。';
+const OFFER='<p class="ask">要用你現在的位置帶路嗎？</p><div class="two"><button type="button" class="go" data-do="go">帶我去</button><button type="button" data-do="later">先不用</button></div><p class="soft">'+KEEP+'</p>';
 function ask(r){halt();dry();goal=r;app.sel=r.f==null?{b:r.b}:r;setHash(r.code||r.spot?.id||r.b.id);q.value=r.code||r.use||r.b.name;q.blur();shut();
  const whole=r.f==null,see=whole?'':BOX[r.code]?'紅色方塊就是這間。':r.f?'亮起的是所在樓層，隔間位置還沒有資料。':esc(r.spot?.how||'官網沒有寫在哪一樓。');
  put(`${X}<h2${!whole&&!r.code&&r.use.length>6?' class="name"':''}>${esc(whole?r.b.name:r.code||r.use)}</h2><p class="at">${whole?'':`<b>${esc(place(r))}</b>`}${!whole&&r.code?`<span>${esc(r.use)}</span>`:''}</p>
@@ -63,7 +64,7 @@ function ask(r){halt();dry();goal=r;app.sel=r.f==null?{b:r.b}:r;setHash(r.code||
 /* 縮成上方的島，點一下展開走法 */
 const TOP=(a,b,x=X)=>`<button type="button" class="now" data-do="more" aria-expanded="false"><b>${a}</b><span>${b}</span></button>${x}`;
 const how=r=>onMap(r)?`${r.spot.how?`<p>${esc(r.spot.how)}</p>`:''}${r.spot.food?'<p class="soft">2026 年 12 月確認過還在，營業時間請看店家公告。</p>':''}`:`${r.spot?.how?`<p>${esc(r.spot.how)}</p>`:''}<p>${r.b.how}</p>${r.b.tip?`<p class="warn">${r.b.tip}</p>`:''}`;
-const NEXT=(go,r)=>`<div class="two"><button type="button" class="go" data-do="go">${go}</button><button type="button" data-do="home">${onMap(r)?'找別的':'找別間'}</button></div>${HELP}`;
+const NEXT=(go,r,act='go')=>`<div class="two"><button type="button" class="go" data-do="${act}">${go}</button><button type="button" data-do="home">${onMap(r)?'找別的':'找別間'}</button></div>${HELP}`;
 function later(){halt();const r=goal;put(`${TOP(esc(nameOf(r)),esc(whereOf(r)))}<div class="more" hidden>${how(r)}${NEXT('帶我去',r)}</div>`,'pill');app.view?.clear();look()}
 
 /* 沒辦法帶路時說明原因和怎麼處理。不列地點讓人選：新生不認得校內的大樓 */
@@ -83,14 +84,38 @@ async function where(mine,then){
 async function go(){halt();const mine=job={};
  put(`${X}<h2 class="name">定位中，請站好…</h2><p class="soft">通常幾秒就好。手機會問你要不要允許使用位置。</p>`);
  const r=await where(mine,'就會從您站的地方開始帶路。');if(!r)return;if(r.why)return stuck(...r.why);
- lead(onMap(goal)?r.m.routeTo(r.p.at,null,r.m.around(goal.spot.door||goal.spot.at)):r.m.routeTo(r.p.at,goal.b),r.p.acc)}
+ const to=onMap(goal)?[null,r.m.around(goal.spot.door||goal.spot.at)]:[goal.b];lead(r.m,r.m.routeTo(r.p.at,...to),r.p.acc,to)}
 
 /* ── 帶路 ── */
-function lead(w,acc){halt();const r=goal;if(!w)return stuck('這裡還沒有路線資料','換個位置再試一次。');
- const here=w.length<20,point=onMap(r);shown=w.points;
- put(`${here?point?TOP('你就在'+esc(nameOf(r))+'附近',esc(whereOf(r))):TOP('你就在'+esc(r.b.name)+'旁邊',r.f?'上到 '+story(r.f):'抬頭就是'):TOP('往'+esc(point?nameOf(r):place(r)),`從你的位置走約 ${w.minutes} 分鐘，${metres(w.length)}`)}
- <div class="more" hidden>${how(r)}${w.card?'<p class="warn">這條路會經過小門，要刷學生證。</p>':''}<p class="soft">${acc>30?`位置誤差約 ${metres(acc)}。`:''}${!point?'路線只到大樓旁邊，入口位置還沒確認。':w.gap>12?`路線只到附近的路上，離它約 ${metres(w.gap)}。`:'路線只到附近的路上。'}${w.guess?'校內有一段走線是推估的。':''}</p>${NEXT('更新我的位置',r)}</div>`,'pill');
- app.view?.guide(shown,'你在這裡')}
+function lead(m,w,acc,to){halt();const r=goal;if(!w)return stuck('這裡還沒有路線資料','換個位置再試一次。');
+ const here=w.length<20,point=onMap(r);shown=w.points;const near=[point?`你就在${nameOf(r)}附近`:`你就在${r.b.name}旁邊`,point?whereOf(r):r.f?'上到 '+story(r.f):'抬頭就是'];
+ put(`${here?TOP(...near.map(esc)):TOP('往'+esc(point?nameOf(r):place(r)),`從你的位置走約 ${w.minutes} 分鐘，${metres(w.length)}`)}
+ <div class="more" hidden>${how(r)}${GATED(w)}<p class="soft">${acc>30?`位置誤差約 ${metres(acc)}。`:''}${!point?'路線只到大樓旁邊，入口位置還沒確認。':w.gap>12?`路線只到附近的路上，離它約 ${metres(w.gap)}。`:'路線只到附近的路上。'}${w.guess?'校內有一段走線是推估的。':''}</p>${here?NEXT('更新我的位置',r):NEXT('看整條路線',r,'whole')}</div>`,'pill');
+ app.view?.guide(shown,ME);if(!here)track(m,w,to,170,t=>t.done?near:[null,togo(t)])}
+/* 帶路中：藍點跟著人走，計算在 follow.js。to 是目的地（給 routeTo 用的大樓和範圍），words 把現在的狀態寫成標題和說明，標題是 null 表示不換 */
+const ME='你在這裡',QUIET=15000,GATED=w=>`<p class="warn" data-gate${w.card?'':' hidden'}>這條路會經過小門，要刷學生證。</p>`;
+const togo=t=>`還有 ${metres(t.left)}，約 ${t.minutes} 分鐘`;
+function track(m,w,to,least,words){
+ const f=m.createFollow(w,...to),mine=trip={left:w.length,minutes:w.minutes,words,held:false};let hush=0,turned=0;
+ /* 太久沒有新位置也算訊號不好 */
+ const quiet=()=>{clearTimeout(hush);hush=setTimeout(()=>{mine.weak=true;tell()},QUIET)};
+ const off=m.watch(q=>{quiet();const s=f.step(q);
+  mine.weak=s.type==='weak';if(!mine.weak)mine.from=q.at;
+  Object.assign(mine,{left:s.left,minutes:s.minutes,here:s});
+  if(s.type==='turn'){shown=s.route.points;turned=q.t;app.view?.guide(shown,ME,least,mine.held?'hold':'fit')}
+  else if(s.type==='move'||s.type==='done')app.view?.move(s.at,s.i);
+  mine.fresh=turned&&q.t-turned<6000;if(s.type==='done'){mine.done=true;mine.stop()}
+  tell()},()=>{mine.lost=true;mine.stop();tell()});
+ mine.stop=()=>{clearTimeout(hush);off()};quiet()}
+/* 把帶路的狀態寫到卡片上。正在寫回報時先不動，回來時再補 */
+function tell(){const t=trip,b=card.querySelector('.now b'),s=card.querySelector('.now span');if(!t||!s||writing())return;
+ const[title,sub]=t.words(t),text=t.done?sub:t.lost?'定位被關掉了，藍點不會再動':t.weak?'訊號不好，藍點先停在剛剛的位置':(t.fresh?'換了一條路。':'')+sub;
+ /* 距離一直變，不讓報讀軟體每次都念；到了才念 */
+ s.setAttribute('aria-live',t.done||t.lost?'polite':'off');
+ if(title&&b.textContent!==title)b.textContent=title;if(s.textContent!==text)s.textContent=text;
+ const gate=card.querySelector('[data-gate]'),w=card.querySelector('[data-do=whole]');if(gate&&t.here)gate.hidden=!t.here.route.card;
+ if(w&&(t.done||t.lost)){w.dataset.do='go';w.textContent='更新我的位置'}}
+const whole=()=>{if(trip)trip.held=false;app.view?.whole()};
 /* ── 冰水地圖：從右下角圓鈕進來。地圖只留冰水標籤，並自動說出走路最近的一台 ── */
 const NOICE='<button type="button" class="x" data-do="dry" aria-label="關閉冰水地圖">×</button>',GLASSES='<svg class="cup" aria-hidden="true"><use href="#cup"/></svg>';
 let taps=null;const water=async()=>{if(!taps){const r=await fetch(new URL('../data/water.json',import.meta.url));if(!r.ok)throw Error('water.json '+r.status);taps=groupWater((await r.json()).points,byId)}return taps};
@@ -101,30 +126,32 @@ function dry(){if(!ice)return;ice=null;cup.setAttribute('aria-pressed','false');
 async function findIce(){halt();goal=null;app.sel=null;setHash('');q.value='';list.innerHTML='';$('clear').hidden=true;q.blur();shut();
  app.view?.clear();app.view?.paint();
  const mine=job={};ice={spots:[],acc:null};cup.setAttribute('aria-pressed','true');
- put(`${NOICE}<h2 class="name">正在找離你最近的冰水…</h2><p class="soft">手機會問你要不要允許使用位置。只抓一次，不上傳、不儲存。</p>`);
+ put(`${NOICE}<h2 class="name">正在找離你最近的冰水…</h2><p class="soft">手機會問你要不要允許使用位置。${KEEP}</p>`);
  try{const s=await water();if(job!==mine)return;ice.spots=s}catch(e){console.error(e);if(job===mine)put(`${NOICE}<h2 class="name">冰水資料沒有載入</h2><p class="warn">確認網路有連上，再試一次。</p><div class="two"><button type="button" class="go" data-do="water">再試一次</button></div>`);return}
  lift();app.view?.clear();pour();app.view?.focus();
  const r=await where(mine,'就會告訴您最近的冰水在哪裡。');if(!r)return;if(r.why)return iceAll(...r.why);
- ice.spots=rankWater(r.p.at,ice.spots,r.m);ice.acc=r.p.acc;iceAt(ice.spots[0].b)}
+ ice.spots=rankWater(r.p.at,ice.spots,r.m);ice.acc=r.p.acc;ice.m=r.m;iceAt(ice.spots[0].b)}
 /* 天氣小片和圓鈕佔住最下面一排，鏡頭要避開 */
 const lift=()=>{app.low=innerHeight-knob.getBoundingClientRect().top};
 /* 清單：算得出距離時由近到遠 */
 const rows=skip=>`<ul class="spots">${ice.spots.map((s,i)=>s===skip?'':`<li><button type="button" data-ice="${i}"><b>${esc(s.b.name)} ${s.floors}</b><span>${esc(s.place)}</span>${ice.acc==null?'':`<i>${s.far?metres(s.far):'這棟'}</i>`}</button></li>`).join('')}</ul>`;
+/* 走了一段才換地方看時，距離從現在的位置重算 */
+const recount=()=>{if(trip?.from&&ice?.m)ice.spots=rankWater(trip.from,ice.spots,ice.m)};
 /* 整張冰水地圖。title、why 是沒辦法算距離的原因 */
-function iceAll(title,why){halt();lift();app.sel=null;const n=ice.spots.reduce((t,s)=>t+s.list.length,0);
+function iceAll(title,why){recount();halt();lift();app.sel=null;const n=ice.spots.reduce((t,s)=>t+s.list.length,0);
  put(`${TOP(title||`冰水地圖，共 ${n} 台`,title?`點這裡看原因，和全部 ${n} 台冰水`:'點標籤看位置，點這裡看清單',NOICE)}<div class="more" hidden>${why?`<p class="warn">${why}</p>`:''}<div class="two one"><button type="button" class="go" data-do="water">${title?'再試一次':'更新我的位置'}</button></div>${rows()}${HELP}</div>`,'pill');
  app.view?.clear();app.view?.paint();app.view?.focus()}
 /* 其中一棟的冰水。有位置就畫路線，沒有就只看那一層 */
-function iceAt(b){const s=ice?.spots.find(s=>same(s.b,b));if(!s)return;halt();app.sel={b:s.b,f:s.floor,code:'',use:'冰水'};
+function iceAt(b){recount();const s=ice?.spots.find(s=>same(s.b,b));if(!s)return;halt();app.sel={b:s.b,f:s.floor,code:'',use:'冰水'};
  const at=esc(s.b.name)+' '+s.floors,known=ice.acc!=null,here=known&&s.far<20,road=known&&s.far>0&&s.w;
  put(`${TOP((known&&s===ice.spots[0]?'最近的冰水：':'')+at,esc(s.place)+(!known?'':s.far===0?'。你就在這棟':here?'。你就在旁邊':`。走約 ${metres(s.far)}，${s.w.minutes} 分鐘`),NOICE)}
- <div class="more" hidden>${how(s)}${road&&road.card?'<p class="warn">這條路會經過小門，要刷學生證。</p>':''}<p class="soft">${known&&ice.acc>30?`位置誤差約 ${metres(ice.acc)}，最近的可能是隔壁那棟。`:''}${known?'距離算到大樓旁邊，不含上下樓。':''}冰水位置參考網路貼文，還沒到現場核對。</p><div class="two"><button type="button" class="go" data-do="water">${known?'更新我的位置':'找最近的'}</button><button type="button" data-do="all">看整張地圖</button></div><h3>其他冰水</h3>${rows(s)}${HELP}</div>`,'pill');
- app.view?.clear();app.view?.paint();if(road){shown=road.points;app.view?.guide(shown,'你在這裡',300)}else app.view?.focus()}
+ <div class="more" hidden>${how(s)}${road?GATED(road):''}<p class="soft">${known&&ice.acc>30?`位置誤差約 ${metres(ice.acc)}，最近的可能是隔壁那棟。`:''}${known?'距離算到大樓旁邊，不含上下樓。':''}冰水位置參考網路貼文，還沒到現場核對。</p><div class="two"><button type="button" class="go" data-do="water">${known?'重新找最近的':'找最近的'}</button><button type="button" data-do="all">看整張地圖</button></div><h3>其他冰水</h3>${rows(s)}${HELP}</div>`,'pill');
+ app.view?.clear();app.view?.paint();if(road){shown=road.points;app.view?.guide(shown,ME,300);if(!here){const spot=s.b.name+' '+s.floors;track(ice.m,road,[s.b,wing(s.b)||undefined],300,t=>t.done?['到了：'+spot,s.place+'。你就在旁邊']:[null,s.place+'。'+togo(t)])}}else app.view?.focus()}
 cup.onclick=()=>{fold();ice?home():findIce()};
 /* 3D 比介面晚載好時，補上目前的教室和路線 */
-function ready(){if(ice)pour();scene();if(shown)app.view.guide(shown,'你在這裡')}
+function ready(){if(ice)pour();scene();if(shown){app.view.guide(shown,ME);if(trip?.here)app.view.move(trip.here.at,trip.here.i)}}
 function more(){const m=card.querySelector('.more'),b=card.querySelector('.now');m.hidden=!m.hidden;b.setAttribute('aria-expanded',!m.hidden);fit()}
-card.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.ice)return iceAt(ice.spots[t.dataset.ice].b);({home:()=>home(true),go,later,more,water:findIce,all:()=>iceAll(),dry:()=>home(),report,back:()=>back()})[t.dataset.do]?.()});
+card.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.ice)return iceAt(ice.spots[t.dataset.ice].b);({home:()=>home(true),go,later,more,whole,water:findIce,all:()=>iceAll(),dry:()=>home(),report,back:()=>back()})[t.dataset.do]?.()});
 
 /* ── 「遇到問題？」：從右下角圓鈕、展開的卡片和搜尋找不到時進來。送出和檢查在 report.js ── */
 /* draft 留著寫到一半的字，不小心關掉再打開還在；只在這一頁的記憶體裡，不存進手機 */
@@ -137,7 +164,7 @@ const BACK='<button type="button" class="x" data-do="back" aria-label="關閉，
 function report(){shut();fold();if(writing())return;
  about=seeing();const m=isle.dataset.mode,was=[form,pill,card].find(e=>!e.hidden),html=card.innerHTML;
  /* 還在定位就先停下來，不然抓到位置時會蓋掉表單 */
- if(job){halt();back=goal?later:()=>home()}else back=()=>{card.innerHTML=html;mode(m,was)};
+ if(job){halt();back=goal?later:()=>home()}else back=()=>{card.innerHTML=html;mode(m,was);tell()};
  const v=k=>esc(draft[k]);
  put(`${BACK}<h2 class="name" tabindex="-1">遇到問題？</h2><p class="soft">不用登入，寫完按送出就好。</p>
  <form class="report" autocomplete="off" novalidate><div class="pair"><label>學號（可不填）<input name="studentId" value="${v('studentId')}" autocapitalize="none" spellcheck="false"></label><label>姓名（可不填）<input name="name" value="${v('name')}"></label></div>

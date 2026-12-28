@@ -23,6 +23,7 @@ GitHub：https://github.com/xuwei5820-human/shu-classroom-3d-map（公開）
 - 7-ELEVEN、郵局、摩斯、萊爾富、門外吃的店、影印店、提款機和噴水雕塑是「搜得到、不放標籤」的地點，資料在 `data/campus.json` 的 `site.places`（門口位置、視角、別名），改了一樣跑 `node tests/keywords.mjs`。提款機自己一筆，不寫在 7-ELEVEN 的說明裡（2026-12-25 使用者決定）。
 - 行政大樓下層分三個檔，都由 `adfront.js` 呼叫：郵局門面、公告欄和階梯狀的牆在 `js/buildings/postoffice.js`（2024、2025 年街景）；7-ELEVEN 那排店面在 `seven.js`；東端紅磚附屬樓、電梯塔、公布欄牆和圖書館入口在 `annex.js`（2017 年街景）。
 - 郵局那一排只畫郵局和 7-ELEVEN。喔A咖啡的位置不在那裡，不要畫；摩斯只留招牌，不另外加強（2026-12-25 使用者決定）。
+- 帶路時藍點跟著人走（2026-12-28 使用者決定，取代原本的「只抓一次」）：判斷規則和門檻在 `island-test/follow.js` 的 `RULE`，持續定位是 `route.js` 的 `watch()`，3D 的藍點是 `js/scene/index.js` 的 `guide()`、`move()`。改了要跑 `node tests/follow.mjs`。人站著不動時不重繪。
 - 冰水地圖：計算在 `island-test/water.js`，資料在 `data/water.json`，改了要跑 `node tests/water.mjs`。
 - 分享預覽圖有白天、黃昏、晚上三張（`island-test/og-*.jpg`），由 Vercel 函式 `api/og.mjs` 依台灣時間選，改了要跑 `node tests/og.mjs`。主標用英文「Where's R602?」，網站標題維持中文（2026-12-25 使用者決定）。
 - 「遇到問題？」回報（只有新介面）：檢查和送出在 `island-test/report.js`，表單畫面在 `island-test/ui.js` 的 `report()`，存在自己的 Firebase 專案 `shu-classroom-3d`（2026-12-27 使用者決定不和 SHU EATS 共用）。規則是 `firestore.rules`：誰都能送，從網站讀不到、改不了，只能在 Firebase 主控台看。改了要跑 `node tests/report.mjs`；改規則要先開模擬器跑 `node tests/report-rules.mjs`，再到主控台發布。學號、姓名是個人資料，不可抄進 repo。

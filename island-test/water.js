@@ -17,7 +17,7 @@ export function groupWater(points,byId){
    place:same?list[0].place:list.map(p=>story(p.floor)+p.place).join('、')}})}
 
 /* 舍我樓的 R 和 S 連在一起，要量到冰水所在的那一翼，不能碰到 R 就算到了 */
-const wing=b=>b.detail&&b.detail.model.volumes.filter(v=>v.wing===b.id).map(({rect:[x0,z0,x1,z1]})=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]].map(([x,z])=>[x+b.detail.origin.x,z+b.detail.origin.z]));
+export const wing=b=>b.detail&&b.detail.model.volumes.filter(v=>v.wing===b.id).map(({rect:[x0,z0,x1,z1]})=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]].map(([x,z])=>[x+b.detail.origin.x,z+b.detail.origin.z]));
 
 /* 由近到遠排好。far 是公尺：沿校內步道每一段的長度加起來，不是直線距離，也不含上下樓。
    人已經在那棟大樓裡就算 0。route 是 route.js 的 routeTo 和 within */
